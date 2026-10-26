@@ -1,4 +1,4 @@
-package Domain;
+package domain;
 import java.lang.String;
 
 public class User {
