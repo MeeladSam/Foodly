@@ -90,13 +90,33 @@ public class LoginFrame extends JFrame {
             String email = emailField.getText().trim();
             String password = new String(passwordField.getPassword());
 
+            if (email.isEmpty() || password.isEmpty()) {
+                JOptionPane.showMessageDialog(this,
+                    "Please enter your email and password.",
+                    "Missing Information",
+                    JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            
             try {
                 AuthService auth = new AuthService();
                 User user = auth.login(email, password);
 
                 if (user != null) {
-                    JOptionPane.showMessageDialog(this,
-                        "Welcome, " + user.getName() + "!");
+
+                    if ("Customer".equals(user.getRole())) {
+                        new CustomerHomeFrame(user).setVisible(true);
+
+                    } else if ("Manager".equals(user.getRole())) {
+                        new ManagerHomeFrame(user).setVisible(true);
+
+                    } else {
+                        JOptionPane.showMessageDialog(this, "Unknown user role.");
+                        return;
+                    }
+
+                    dispose();
+
                 } else {
                     JOptionPane.showMessageDialog(this,
                         "Invalid email or password.");
