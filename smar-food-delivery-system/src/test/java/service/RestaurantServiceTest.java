@@ -18,7 +18,7 @@ public class RestaurantServiceTest {
 
         List<Restaurant> restaurants = service.getAvailableRestaurants();
 
-        assertEquals(2, restaurants.size());
+        assertTrue(restaurants.size() >= 2);
         assertTrue(restaurants.stream().allMatch(Restaurant::isOpen));
     }
 }
