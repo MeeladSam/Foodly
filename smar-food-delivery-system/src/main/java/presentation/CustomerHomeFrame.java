@@ -1,10 +1,15 @@
-
 package presentation;
 
+import domain.Restaurant;
 import domain.User;
+import service.RestaurantService;
+
+import java.sql.SQLException;
+import java.util.List;
+import java.awt.*;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import java.awt.*;
 
 /**
  * Displays the Foodly customer home screen.
@@ -91,11 +96,8 @@ public class CustomerHomeFrame extends JFrame {
         exploreButton.setForeground(Color.WHITE);
         exploreButton.setFocusPainted(false);
 
-        exploreButton.addActionListener(e ->
-            JOptionPane.showMessageDialog(this,
-                "Restaurant catalog will be added in US1.2.")
-        );
-
+        exploreButton.addActionListener(e -> showRestaurants());
+        
         restaurantPanel.add(textPanel, BorderLayout.NORTH);
         restaurantPanel.add(exploreButton, BorderLayout.SOUTH);
 
@@ -110,4 +112,80 @@ public class CustomerHomeFrame extends JFrame {
 
         add(mainPanel);
     }
+    
+
+private void showRestaurants() {
+
+    try {
+        RestaurantService service = new RestaurantService();
+        List<Restaurant> restaurants = service.getAvailableRestaurants();
+
+        JDialog dialog = new JDialog(this, "Foodly | Restaurants", true);
+        dialog.setSize(700, 500);
+        dialog.setLocationRelativeTo(this);
+
+        JPanel listPanel = new JPanel();
+        listPanel.setLayout(new BoxLayout(listPanel, BoxLayout.Y_AXIS));
+        listPanel.setBackground(CREAM);
+        listPanel.setBorder(new EmptyBorder(25, 25, 25, 25));
+
+        JLabel title = new JLabel("Explore Restaurants");
+        title.setFont(new Font("SansSerif", Font.BOLD, 26));
+        title.setForeground(DARK_GREEN);
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        listPanel.add(title);
+        listPanel.add(Box.createVerticalStrut(25));
+
+        if (restaurants.isEmpty()) {
+            listPanel.add(new JLabel("No restaurants available right now."));
+        }
+
+        for (Restaurant restaurant : restaurants) {
+
+            JPanel card = new JPanel(new BorderLayout(10, 10));
+            card.setBackground(Color.WHITE);
+            card.setBorder(new EmptyBorder(20, 20, 20, 20));
+            card.setMaximumSize(new Dimension(620, 120));
+            card.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            JLabel name = new JLabel(restaurant.getName());
+            name.setFont(new Font("SansSerif", Font.BOLD, 20));
+            name.setForeground(DARK_GREEN);
+
+            JLabel description = new JLabel(restaurant.getDescription());
+            description.setForeground(Color.GRAY);
+
+            JLabel address = new JLabel(restaurant.getAddress());
+            address.setForeground(ORANGE);
+
+            JPanel details = new JPanel();
+            details.setOpaque(false);
+            details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
+
+            details.add(name);
+            details.add(Box.createVerticalStrut(8));
+            details.add(description);
+
+            card.add(details, BorderLayout.CENTER);
+            card.add(address, BorderLayout.SOUTH);
+
+            listPanel.add(card);
+            listPanel.add(Box.createVerticalStrut(15));
+        }
+
+        JScrollPane scrollPane = new JScrollPane(listPanel);
+        scrollPane.setBorder(null);
+
+        dialog.add(scrollPane);
+        dialog.setVisible(true);
+
+    } catch (SQLException ex) {
+        JOptionPane.showMessageDialog(this,
+            "Could not load restaurants.",
+            "Database Error",
+            JOptionPane.ERROR_MESSAGE);
+    }
+}
+
 }

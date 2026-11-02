@@ -1,0 +1,32 @@
+
+package persistence;
+
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+
+import domain.Restaurant;
+import java.util.List;
+
+/**
+ * Tests retrieving open restaurants from SQLite.
+ */
+public class RestaurantRepositoryTest {
+
+    @Test
+    void testFindOpenRestaurants() throws Exception {
+
+        RestaurantRepository repo = new RestaurantRepository();
+
+        List<Restaurant> restaurants = repo.findOpenRestaurants();
+
+        // Our sample database contains two open restaurants.
+        assertEquals(2, restaurants.size());
+
+        // All returned restaurants must be open.
+        assertTrue(restaurants.stream().allMatch(Restaurant::isOpen));
+
+        // The closed restaurant must not appear.
+        assertFalse(restaurants.stream()
+                .anyMatch(r -> r.getName().equals("Chicken Spot")));
+    }
+}
