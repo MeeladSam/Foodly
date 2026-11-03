@@ -1,6 +1,7 @@
 package persistence;
 
 import domain.MenuItem;
+import domain.Order;
 import domain.Restaurant;
 import domain.User;
 import java.util.ArrayList;
@@ -17,6 +18,8 @@ public class InMemoryDatabase {
     private final List<User> users = new ArrayList<>();
     private final List<Restaurant> restaurants = new ArrayList<>();
     private final List<MenuItem> menuItems = new ArrayList<>();
+    private final List<Order> orders = new ArrayList<>();
+    private int nextOrderId = 1;
 
     public InMemoryDatabase() {
         loadUsers();
@@ -38,6 +41,14 @@ public class InMemoryDatabase {
 
     List<MenuItem> getMenuItems() {
         return menuItems;
+    }
+
+    List<Order> getOrders() {
+        return orders;
+    }
+
+    int nextOrderId() {
+        return nextOrderId++;
     }
 
     private void loadUsers() {

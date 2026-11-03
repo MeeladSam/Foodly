@@ -69,4 +69,22 @@ public class MenuItemRepositoryTest {
         assertNotNull(items);
         assertTrue(items.isEmpty());
     }
+
+    @Test
+    void testFindByIdExists() {
+        MenuItemRepository repo = new MenuItemRepository(new InMemoryDatabase());
+
+        MenuItem item = repo.findById(3);
+
+        assertNotNull(item);
+        assertEquals("Double Burger", item.getName());
+        assertFalse(item.isAvailable());
+    }
+
+    @Test
+    void testFindByIdNotFound() {
+        MenuItemRepository repo = new MenuItemRepository(new InMemoryDatabase());
+
+        assertNull(repo.findById(999));
+    }
 }
