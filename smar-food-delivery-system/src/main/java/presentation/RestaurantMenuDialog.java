@@ -1,8 +1,10 @@
 
 package presentation;
 
+import domain.Cart;
 import domain.MenuItem;
 import domain.Restaurant;
+import domain.User;
 import service.MenuService;
 import service.RestaurantService;
 
@@ -22,18 +24,26 @@ public class RestaurantMenuDialog extends JDialog {
     private final MenuService menuService =
             new MenuService();
 
+    private final User customer;
+    private final Cart cart;
+
     private JPanel body;
     private JLabel location;
     private FoodlyUI.Button back;
+    private JPanel cartBar;
+    private JLabel cartSummary;
 
-    public RestaurantMenuDialog(JFrame parent) {
-        this(parent, null);
+    public RestaurantMenuDialog(JFrame parent, User customer, Cart cart) {
+        this(parent, customer, cart, null);
     }
 
     public RestaurantMenuDialog(
-            JFrame parent, Restaurant initialRestaurant) {
+            JFrame parent, User customer, Cart cart, Restaurant initialRestaurant) {
 
         super(parent, "Foodly | Explore Restaurants", true);
+
+        this.customer = customer;
+        this.cart = cart;
 
         setSize(1130, 790);
         setMinimumSize(new Dimension(950, 650));
@@ -46,6 +56,9 @@ public class RestaurantMenuDialog extends JDialog {
         body = new JPanel(new BorderLayout());
         body.setBackground(FoodlyUI.CREAM);
         add(body, BorderLayout.CENTER);
+
+        add(createCartBar(), BorderLayout.SOUTH);
+        updateCartBar();
 
         if (initialRestaurant == null) {
             showRestaurants();
@@ -97,6 +110,72 @@ public class RestaurantMenuDialog extends JDialog {
         header.add(actions, BorderLayout.EAST);
 
         return header;
+    }
+
+    private JPanel createCartBar() {
+        cartBar = new JPanel(new BorderLayout(20, 0));
+
+        cartBar.setBackground(FoodlyUI.GREEN);
+        cartBar.setBorder(new EmptyBorder(14, 31, 14, 31));
+
+        cartSummary = FoodlyUI.label("", 16, true, FoodlyUI.WHITE);
+        cartBar.add(cartSummary, BorderLayout.CENTER);
+
+        FoodlyUI.Button viewCart = new FoodlyUI.Button(
+                "View cart  →",
+                FoodlyUI.ORANGE,
+                FoodlyUI.WHITE);
+
+        viewCart.addActionListener(e -> openCheckout());
+
+        cartBar.add(viewCart, BorderLayout.EAST);
+
+        return cartBar;
+    }
+
+    private void updateCartBar() {
+        cartBar.setVisible(!cart.isEmpty());
+
+        if (!cart.isEmpty()) {
+            cartSummary.setText(String.format(Locale.US,
+                    "Your cart:  %d item%s from %s  •  %.2f NIS",
+                    cart.getItemCount(),
+                    cart.getItemCount() == 1 ? "" : "s",
+                    cartRestaurant().getName(),
+                    cart.getSubtotal()));
+        }
+
+        revalidate();
+        repaint();
+    }
+
+    private void addToCart(Restaurant restaurant, MenuItem item) {
+        if (!cart.isEmpty() && cart.getRestaurantId() != restaurant.getId()) {
+            int choice = JOptionPane.showConfirmDialog(
+                    this,
+                    "Your cart has items from " + cartRestaurant().getName()
+                            + ".\nStart a new cart from " + restaurant.getName() + "?",
+                    "Start a new cart?",
+                    JOptionPane.YES_NO_OPTION);
+
+            if (choice != JOptionPane.YES_OPTION) {
+                return;
+            }
+
+            cart.clear();
+        }
+
+        cart.add(item);
+        updateCartBar();
+    }
+
+    private Restaurant cartRestaurant() {
+        return restaurantService.getRestaurant(cart.getRestaurantId());
+    }
+
+    private void openCheckout() {
+        new CheckoutDialog(this, customer, cartRestaurant(), cart, this::updateCartBar)
+                .setVisible(true);
     }
 
     private JPanel createPage() {
@@ -403,7 +482,7 @@ public class RestaurantMenuDialog extends JDialog {
 
             for (MenuItem item : menu) {
                 if (item.isAvailable()) {
-                    grid.add(createMenuCard(item));
+                    grid.add(createMenuCard(restaurant, item));
                 }
             }
 
@@ -416,19 +495,10 @@ public class RestaurantMenuDialog extends JDialog {
             page.add(grid);
         }
 
-        page.add(Box.createVerticalStrut(23));
-
-        JLabel note = FoodlyUI.label(
-                "ORDERING COMING IN SPRINT 2",
-                12, true, FoodlyUI.MUTED);
-
-        note.setAlignmentX(Component.LEFT_ALIGNMENT);
-        page.add(note);
-
         displayPage(page);
     }
 
-    private JPanel createMenuCard(MenuItem item) {
+    private JPanel createMenuCard(Restaurant restaurant, MenuItem item) {
         FoodlyUI.Surface card = new FoodlyUI.Surface(
                 FoodlyUI.WHITE, 24, true);
 
@@ -467,7 +537,18 @@ public class RestaurantMenuDialog extends JDialog {
                         "%.2f NIS", item.getPrice()),
                 21, true, FoodlyUI.ORANGE);
 
-        information.add(price, BorderLayout.SOUTH);
+        FoodlyUI.Button add = new FoodlyUI.Button(
+                "+  Add",
+                FoodlyUI.GREEN,
+                FoodlyUI.WHITE);
+
+        add.addActionListener(e -> addToCart(restaurant, item));
+
+        JPanel priceRow = FoodlyUI.transparent(new BorderLayout());
+        priceRow.add(price, BorderLayout.WEST);
+        priceRow.add(add, BorderLayout.EAST);
+
+        information.add(priceRow, BorderLayout.SOUTH);
         card.add(information, BorderLayout.CENTER);
 
         return card;

@@ -21,4 +21,12 @@ public class RestaurantServiceTest {
         assertTrue(restaurants.size() >= 2);
         assertTrue(restaurants.stream().allMatch(Restaurant::isOpen));
     }
+
+    @Test
+    void testGetRestaurantById() {
+        RestaurantService service = new RestaurantService();
+
+        assertEquals("Pizza Corner", service.getRestaurant(2).getName());
+        assertNull(service.getRestaurant(999));
+    }
 }

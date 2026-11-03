@@ -298,6 +298,18 @@ public class OrderServiceTest {
     }
 
     @Test
+    void testOrdersForCustomer() throws Exception {
+        OrderService service = new OrderService(new InMemoryDatabase());
+        placeBurgerOrder(service, cart(BEEF_BURGER, 1));
+        placeBurgerOrder(service, cart(CHICKEN_BURGER, 1));
+        service.placeOrder(2, BURGER_HOUSE, "Tulkarm", 2.0, 30.0, cart(BEEF_BURGER, 1));
+
+        assertEquals(2, service.getOrdersForCustomer(CUSTOMER).size());
+        assertEquals(1, service.getOrdersForCustomer(2).size());
+        assertTrue(service.getOrdersForCustomer(99).isEmpty());
+    }
+
+    @Test
     void testCancelUnknownOrderRejected() {
         OrderService service = new OrderService(new InMemoryDatabase());
 

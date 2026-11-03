@@ -1,6 +1,8 @@
 package persistence;
 
 import domain.Order;
+import java.util.ArrayList;
+import java.util.List;
 
 public class OrderRepository {
 
@@ -24,5 +26,17 @@ public class OrderRepository {
         }
 
         return null;
+    }
+
+    public List<Order> findByCustomerId(int customerId) {
+        List<Order> orders = new ArrayList<>();
+
+        for (Order order : database.getOrders()) {
+            if (order.getCustomerId() == customerId) {
+                orders.add(order);
+            }
+        }
+
+        return orders;
     }
 }

@@ -63,6 +63,10 @@ public class OrderService {
         return orderRepository.findById(orderId);
     }
 
+    public List<Order> getOrdersForCustomer(int customerId) {
+        return orderRepository.findByCustomerId(customerId);
+    }
+
     public Order cancelOrder(int orderId) throws InvalidOrderException {
         Order order = orderRepository.findById(orderId);
 
