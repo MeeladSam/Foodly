@@ -66,4 +66,8 @@ public class Restaurant {
     public double getMinOrderValue() {
         return minOrderValue;
     }
+
+    public double distanceTo(double x, double y) {
+        return Math.hypot(x - locationX, y - locationY);
+    }
 }

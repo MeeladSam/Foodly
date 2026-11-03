@@ -17,6 +17,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final MenuItemRepository menuItemRepository;
     private final RestaurantRepository restaurantRepository;
+    private final DeliveryPolicy deliveryPolicy = new DeliveryPolicy();
 
     public OrderService() {
         this(InMemoryDatabase.getShared());
@@ -37,6 +38,8 @@ public class OrderService {
             throw new InvalidOrderException("Restaurant not found.");
         }
 
+        deliveryPolicy.checkRestaurantAndAddress(restaurant, deliveryAddress, deliveryX, deliveryY);
+
         if (quantities == null || quantities.isEmpty()) {
             throw new InvalidOrderException("Order must contain at least one item.");
         }
@@ -49,6 +52,8 @@ public class OrderService {
 
         Order order = new Order(customerId, restaurantId, deliveryAddress,
                 deliveryX, deliveryY, items);
+
+        deliveryPolicy.checkZoneAndMinimum(restaurant, deliveryX, deliveryY, order.getSubtotal());
 
         return orderRepository.save(order);
     }

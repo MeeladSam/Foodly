@@ -18,6 +18,11 @@ public class OrderServiceTest {
     private static final int CHICKEN_BURGER = 2;
     private static final int DOUBLE_BURGER = 3;
     private static final int MARGHERITA_PIZZA = 4;
+    private static final int PIZZA_CORNER = 2;
+    private static final int CHICKEN_SPOT = 3;
+    private static final int GRILLED_CHICKEN = 6;
+    private static final int FALAFEL_CORNER = 7;
+    private static final int FALAFEL_SANDWICH = 25;
 
     private Map<Integer, Integer> cart(int... itemAndQuantity) {
         Map<Integer, Integer> cart = new LinkedHashMap<>();
@@ -160,5 +165,82 @@ public class OrderServiceTest {
 
         assertEquals(1, next.getId());
         assertNull(service.findOrder(2));
+    }
+
+    @Test
+    void testClosedRestaurantRejected() {
+        OrderService service = new OrderService(new InMemoryDatabase());
+
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(CUSTOMER, CHICKEN_SPOT, "Ramallah", 24.0, 2.0,
+                        cart(GRILLED_CHICKEN, 1)));
+    }
+
+    @Test
+    void testOutsideDeliveryZoneRejected() {
+        OrderService service = new OrderService(new InMemoryDatabase());
+
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(CUSTOMER, BURGER_HOUSE, "Nablus", 2.0, 40.0,
+                        cart(BEEF_BURGER, 1)));
+    }
+
+    @Test
+    void testInsideDeliveryZoneAccepted() throws Exception {
+        OrderService service = new OrderService(new InMemoryDatabase());
+
+        Order order = service.placeOrder(CUSTOMER, BURGER_HOUSE, "Tulkarm", 2.0, 38.0,
+                cart(BEEF_BURGER, 1));
+
+        assertNotNull(service.findOrder(order.getId()));
+    }
+
+    @Test
+    void testBelowMinimumOrderRejected() {
+        OrderService service = new OrderService(new InMemoryDatabase());
+
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(CUSTOMER, FALAFEL_CORNER, "Tulkarm", 3.0, 29.0,
+                        cart(FALAFEL_SANDWICH, 1)));
+    }
+
+    @Test
+    void testAboveMinimumOrderAccepted() throws Exception {
+        OrderService service = new OrderService(new InMemoryDatabase());
+
+        Order order = service.placeOrder(CUSTOMER, FALAFEL_CORNER, "Tulkarm", 3.0, 29.0,
+                cart(FALAFEL_SANDWICH, 2));
+
+        assertEquals(16.0, order.getTotal(), 0.001);
+    }
+
+    @Test
+    void testExactlyMinimumOrderAccepted() throws Exception {
+        OrderService service = new OrderService(new InMemoryDatabase());
+
+        Order order = service.placeOrder(CUSTOMER, PIZZA_CORNER, "Nablus", 22.0, 25.0,
+                cart(MARGHERITA_PIZZA, 1));
+
+        assertEquals(30.0, order.getTotal(), 0.001);
+    }
+
+    @Test
+    void testInvalidDeliveryAddressRejected() {
+        OrderService service = new OrderService(new InMemoryDatabase());
+
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(CUSTOMER, BURGER_HOUSE, "  ", 2.0, 30.0,
+                        cart(BEEF_BURGER, 1)));
+    }
+
+    @Test
+    void testOrderOutsideZoneIsNotSaved() throws Exception {
+        OrderService service = new OrderService(new InMemoryDatabase());
+
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(CUSTOMER, BURGER_HOUSE, "Nablus", 2.0, 40.0,
+                        cart(BEEF_BURGER, 1)));
+
+        assertNull(service.findOrder(1));
     }
 }
