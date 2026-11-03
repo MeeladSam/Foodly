@@ -20,4 +20,8 @@ public class RestaurantService {
     public List<Restaurant> getAvailableRestaurants() {
         return restaurantRepository.findOpenRestaurants();
     }
+
+    public Restaurant getRestaurant(int id) {
+        return restaurantRepository.findById(id);
+    }
 }

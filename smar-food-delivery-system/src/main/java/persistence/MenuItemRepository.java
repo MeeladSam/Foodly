@@ -23,4 +23,14 @@ public class MenuItemRepository {
 
         return items;
     }
+
+    public MenuItem findById(int id) {
+        for (MenuItem item : database.getMenuItems()) {
+            if (item.getId() == id) {
+                return item;
+            }
+        }
+
+        return null;
+    }
 }

@@ -23,4 +23,14 @@ public class RestaurantRepository {
 
         return restaurants;
     }
+
+    public Restaurant findById(int id) {
+        for (Restaurant restaurant : database.getRestaurants()) {
+            if (restaurant.getId() == id) {
+                return restaurant;
+            }
+        }
+
+        return null;
+    }
 }

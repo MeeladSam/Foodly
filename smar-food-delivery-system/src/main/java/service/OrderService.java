@@ -1,0 +1,116 @@
+package service;
+
+import domain.MenuItem;
+import domain.Order;
+import domain.OrderItem;
+import domain.OrderStatus;
+import domain.Restaurant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import persistence.InMemoryDatabase;
+import persistence.MenuItemRepository;
+import persistence.OrderRepository;
+import persistence.RestaurantRepository;
+
+public class OrderService {
+
+    private final OrderRepository orderRepository;
+    private final MenuItemRepository menuItemRepository;
+    private final RestaurantRepository restaurantRepository;
+    private final DeliveryPolicy deliveryPolicy = new DeliveryPolicy();
+
+    public OrderService() {
+        this(InMemoryDatabase.getShared());
+    }
+
+    public OrderService(InMemoryDatabase database) {
+        this.orderRepository = new OrderRepository(database);
+        this.menuItemRepository = new MenuItemRepository(database);
+        this.restaurantRepository = new RestaurantRepository(database);
+    }
+
+    public Order placeOrder(int customerId, int restaurantId, String deliveryAddress,
+                            double deliveryX, double deliveryY,
+                            Map<Integer, Integer> quantities) throws InvalidOrderException {
+
+        Restaurant restaurant = restaurantRepository.findById(restaurantId);
+        if (restaurant == null) {
+            throw new InvalidOrderException("Restaurant not found.");
+        }
+
+        deliveryPolicy.checkRestaurantAndAddress(restaurant, deliveryAddress, deliveryX, deliveryY);
+
+        if (quantities == null || quantities.isEmpty()) {
+            throw new InvalidOrderException("Order must contain at least one item.");
+        }
+
+        List<OrderItem> items = new ArrayList<>();
+
+        for (Map.Entry<Integer, Integer> entry : quantities.entrySet()) {
+            items.add(createOrderItem(restaurantId, entry.getKey(), entry.getValue()));
+        }
+
+        Order order = new Order(customerId, restaurantId, deliveryAddress,
+                deliveryX, deliveryY, items);
+
+        deliveryPolicy.checkZoneAndMinimum(restaurant, deliveryX, deliveryY, order.getSubtotal());
+
+        return orderRepository.save(order);
+    }
+
+    public Order findOrder(int orderId) {
+        return orderRepository.findById(orderId);
+    }
+
+    public List<Order> getOrdersForCustomer(int customerId) {
+        return orderRepository.findByCustomerId(customerId);
+    }
+
+    public Order cancelOrder(int orderId) throws InvalidOrderException {
+        Order order = orderRepository.findById(orderId);
+
+        if (order == null) {
+            throw new InvalidOrderException("Order not found.");
+        }
+
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new InvalidOrderException("Order is already cancelled.");
+        }
+
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new InvalidOrderException("Only pending orders can be cancelled.");
+        }
+
+        order.setStatus(OrderStatus.CANCELLED);
+        return order;
+    }
+
+    private OrderItem createOrderItem(int restaurantId, int menuItemId, Integer quantity)
+            throws InvalidOrderException {
+
+        MenuItem menuItem = menuItemRepository.findById(menuItemId);
+
+        if (menuItem == null) {
+            throw new InvalidOrderException("Menu item " + menuItemId + " does not exist.");
+        }
+
+        if (menuItem.getRestaurantId() != restaurantId) {
+            throw new InvalidOrderException(
+                    "'" + menuItem.getName() + "' is not from this restaurant.");
+        }
+
+        if (!menuItem.isAvailable()) {
+            throw new InvalidOrderException(
+                    "'" + menuItem.getName() + "' is not available.");
+        }
+
+        if (quantity == null || quantity <= 0) {
+            throw new InvalidOrderException(
+                    "Invalid quantity for '" + menuItem.getName() + "'.");
+        }
+
+        return new OrderItem(menuItem.getId(), menuItem.getName(),
+                quantity, menuItem.getPrice());
+    }
+}

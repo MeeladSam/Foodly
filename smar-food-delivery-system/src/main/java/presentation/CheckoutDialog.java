@@ -1,0 +1,310 @@
+package presentation;
+
+import domain.Cart;
+import domain.MenuItem;
+import domain.Order;
+import domain.OrderItem;
+import domain.Restaurant;
+import domain.User;
+import service.InvalidOrderException;
+import service.OrderService;
+
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import java.awt.*;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+public class CheckoutDialog extends JDialog {
+
+    private static final Map<String, double[]> CITIES = new LinkedHashMap<>();
+
+    static {
+        CITIES.put("Tulkarm", new double[] {2.0, 30.0});
+        CITIES.put("Nablus", new double[] {22.0, 25.0});
+        CITIES.put("Ramallah", new double[] {25.0, 2.0});
+        CITIES.put("Jenin", new double[] {26.0, 48.0});
+    }
+
+    private final OrderService orderService = new OrderService();
+
+    private final User customer;
+    private final Restaurant restaurant;
+    private final Cart cart;
+    private final Runnable onCartChanged;
+
+    private final JPanel body;
+    private JComboBox<String> city;
+    private FoodlyUI.SearchField street;
+
+    public CheckoutDialog(Window parent, User customer, Restaurant restaurant,
+                          Cart cart, Runnable onCartChanged) {
+
+        super(parent, "Foodly | Checkout", ModalityType.APPLICATION_MODAL);
+
+        this.customer = customer;
+        this.restaurant = restaurant;
+        this.cart = cart;
+        this.onCartChanged = onCartChanged;
+
+        setSize(760, 760);
+        setMinimumSize(new Dimension(680, 600));
+        setLocationRelativeTo(parent);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        setLayout(new BorderLayout());
+
+        add(createHeader(), BorderLayout.NORTH);
+
+        body = new JPanel(new BorderLayout());
+        body.setBackground(FoodlyUI.CREAM);
+        add(body, BorderLayout.CENTER);
+
+        showCart();
+    }
+
+    private JPanel createHeader() {
+        JPanel header = new JPanel(new BorderLayout(20, 0));
+
+        header.setBackground(FoodlyUI.GREEN);
+        header.setPreferredSize(new Dimension(700, 81));
+        header.setBorder(new EmptyBorder(17, 31, 17, 31));
+
+        header.add(FoodlyUI.label("FOODLY.", 27, true, FoodlyUI.GOLD), BorderLayout.WEST);
+        header.add(FoodlyUI.label("Checkout", 16, true, FoodlyUI.WHITE), BorderLayout.CENTER);
+
+        FoodlyUI.Button close = new FoodlyUI.Button("Close", FoodlyUI.ORANGE, FoodlyUI.WHITE);
+        close.addActionListener(e -> dispose());
+        header.add(close, BorderLayout.EAST);
+
+        return header;
+    }
+
+    private void displayPage(JPanel page) {
+        body.removeAll();
+
+        JScrollPane scroll = new JScrollPane(page);
+        FoodlyUI.styleScroll(scroll);
+        body.add(scroll, BorderLayout.CENTER);
+
+        body.revalidate();
+        body.repaint();
+    }
+
+    private JPanel createPage() {
+        JPanel page = FoodlyUI.vertical();
+        page.setBorder(new EmptyBorder(25, 35, 35, 35));
+        return page;
+    }
+
+    private void showCart() {
+        JPanel page = createPage();
+
+        page.add(left(FoodlyUI.label("Your order from " + restaurant.getName(),
+                26, true, FoodlyUI.TEXT)));
+        page.add(Box.createVerticalStrut(18));
+
+        if (cart.isEmpty()) {
+            page.add(left(FoodlyUI.label("Your cart is empty.", 16, false, FoodlyUI.MUTED)));
+            displayPage(page);
+            return;
+        }
+
+        for (MenuItem item : cart.getItems()) {
+            page.add(createCartLine(item));
+            page.add(Box.createVerticalStrut(10));
+        }
+
+        page.add(Box.createVerticalStrut(8));
+        page.add(createSummary());
+        page.add(Box.createVerticalStrut(22));
+        page.add(createDeliveryForm());
+        page.add(Box.createVerticalStrut(22));
+
+        FoodlyUI.Button place = new FoodlyUI.Button(
+                String.format(Locale.US, "Place order  •  %.2f NIS", cart.getSubtotal()),
+                FoodlyUI.ORANGE,
+                FoodlyUI.WHITE);
+
+        place.addActionListener(e -> placeOrder());
+        page.add(left(place));
+
+        displayPage(page);
+    }
+
+    private JPanel createCartLine(MenuItem item) {
+        FoodlyUI.Surface line = new FoodlyUI.Surface(FoodlyUI.WHITE, 20, true);
+        line.setLayout(new BorderLayout(14, 0));
+        line.setBorder(new EmptyBorder(12, 16, 12, 16));
+        line.setAlignmentX(Component.LEFT_ALIGNMENT);
+        line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 74));
+
+        JPanel text = FoodlyUI.vertical();
+        text.add(FoodlyUI.label(item.getName(), 16, true, FoodlyUI.TEXT));
+        text.add(Box.createVerticalStrut(4));
+        text.add(FoodlyUI.label(money(item.getPrice()) + " each", 12, false, FoodlyUI.MUTED));
+        line.add(text, BorderLayout.CENTER);
+
+        int quantity = cart.getQuantity(item.getId());
+
+        FoodlyUI.Button minus = new FoodlyUI.Button("−", FoodlyUI.GREEN_LIGHT, FoodlyUI.WHITE);
+        minus.addActionListener(e -> {
+            cart.decrease(item.getId());
+            cartChanged();
+        });
+
+        FoodlyUI.Button plus = new FoodlyUI.Button("+", FoodlyUI.GREEN_LIGHT, FoodlyUI.WHITE);
+        plus.addActionListener(e -> {
+            cart.add(item);
+            cartChanged();
+        });
+
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        controls.setOpaque(false);
+        controls.add(minus);
+        controls.add(FoodlyUI.label(String.valueOf(quantity), 16, true, FoodlyUI.TEXT));
+        controls.add(plus);
+        controls.add(Box.createHorizontalStrut(10));
+        controls.add(FoodlyUI.label(money(item.getPrice() * quantity), 16, true, FoodlyUI.ORANGE));
+        line.add(controls, BorderLayout.EAST);
+
+        return line;
+    }
+
+    private JPanel createSummary() {
+        JPanel summary = FoodlyUI.vertical();
+        summary.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        summary.add(FoodlyUI.label("Subtotal:  " + money(cart.getSubtotal()),
+                18, true, FoodlyUI.TEXT));
+        summary.add(Box.createVerticalStrut(6));
+        summary.add(FoodlyUI.label(String.format(Locale.US,
+                "Minimum order %s  •  Delivers within %.1f km of %s",
+                money(restaurant.getMinOrderValue()),
+                restaurant.getDeliveryRadiusKm(),
+                restaurant.getAddress()),
+                12, false, FoodlyUI.MUTED));
+
+        return summary;
+    }
+
+    private JPanel createDeliveryForm() {
+        JPanel form = FoodlyUI.vertical();
+        form.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        form.add(FoodlyUI.label("Delivery address", 20, true, FoodlyUI.TEXT));
+        form.add(Box.createVerticalStrut(12));
+
+        city = new JComboBox<>(CITIES.keySet().toArray(new String[0]));
+        city.setFont(FoodlyUI.font(15, false));
+        city.setSelectedItem(restaurant.getAddress());
+        city.setMaximumSize(new Dimension(260, 38));
+        city.setAlignmentX(Component.LEFT_ALIGNMENT);
+        form.add(city);
+        form.add(Box.createVerticalStrut(10));
+
+        FoodlyUI.Surface field = new FoodlyUI.Surface(FoodlyUI.WHITE, 16, true);
+        field.setLayout(new BorderLayout());
+        field.setBorder(new EmptyBorder(10, 14, 10, 14));
+        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+        field.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        street = new FoodlyUI.SearchField("Street, building, floor");
+        field.add(street, BorderLayout.CENTER);
+        form.add(field);
+
+        return form;
+    }
+
+    private void cartChanged() {
+        onCartChanged.run();
+        showCart();
+    }
+
+    private void placeOrder() {
+        String cityName = (String) city.getSelectedItem();
+        double[] location = CITIES.get(cityName);
+
+        String address = street.getText().isBlank()
+                ? ""
+                : street.getText().trim() + ", " + cityName;
+
+        try {
+            Order order = orderService.placeOrder(
+                    customer.getId(), restaurant.getId(), address,
+                    location[0], location[1], cart.getQuantities());
+
+            cart.clear();
+            onCartChanged.run();
+            showConfirmation(order);
+
+        } catch (InvalidOrderException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Order not placed", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void showConfirmation(Order order) {
+        JPanel page = createPage();
+
+        page.add(left(FoodlyUI.label("Order #" + order.getId() + " placed!",
+                28, true, FoodlyUI.TEXT)));
+        page.add(Box.createVerticalStrut(10));
+        JPanel pillRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        pillRow.setOpaque(false);
+        pillRow.add(OrdersDialog.statusPill(order.getStatus()));
+        pillRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        page.add(left(pillRow));
+        page.add(Box.createVerticalStrut(18));
+
+        for (OrderItem item : order.getItems()) {
+            page.add(left(FoodlyUI.label(item.getQuantity() + " ×  " + item.getName()
+                    + "   " + money(item.getLineTotal()), 15, false, FoodlyUI.TEXT)));
+            page.add(Box.createVerticalStrut(6));
+        }
+
+        page.add(Box.createVerticalStrut(8));
+        page.add(left(FoodlyUI.label("Total:  " + money(order.getTotal()),
+                20, true, FoodlyUI.ORANGE)));
+        page.add(Box.createVerticalStrut(6));
+        page.add(left(FoodlyUI.label("Delivering to " + order.getDeliveryAddress(),
+                13, false, FoodlyUI.MUTED)));
+        page.add(Box.createVerticalStrut(24));
+
+        FoodlyUI.Button cancel = new FoodlyUI.Button("Cancel order",
+                FoodlyUI.GREEN_LIGHT, FoodlyUI.WHITE);
+        cancel.addActionListener(e -> cancelOrder(order));
+
+        FoodlyUI.Button done = new FoodlyUI.Button("Done", FoodlyUI.ORANGE, FoodlyUI.WHITE);
+        done.addActionListener(e -> dispose());
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        buttons.setOpaque(false);
+        buttons.add(cancel);
+        buttons.add(Box.createHorizontalStrut(10));
+        buttons.add(done);
+        page.add(left(buttons));
+
+        displayPage(page);
+    }
+
+    private void cancelOrder(Order order) {
+        try {
+            orderService.cancelOrder(order.getId());
+            showConfirmation(order);
+
+        } catch (InvalidOrderException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Cannot cancel", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private static JComponent left(JComponent component) {
+        component.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return component;
+    }
+
+    static String money(double amount) {
+        return String.format(Locale.US, "%.2f NIS", amount);
+    }
+}

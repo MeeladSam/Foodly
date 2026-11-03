@@ -29,4 +29,21 @@ public class RestaurantRepositoryTest {
         assertFalse(restaurants.stream()
                 .anyMatch(r -> r.getName().equals("Chicken Spot")));
     }
+
+    @Test
+    void testFindByIdExists() {
+        RestaurantRepository repo = new RestaurantRepository(new InMemoryDatabase());
+
+        Restaurant restaurant = repo.findById(1);
+
+        assertNotNull(restaurant);
+        assertEquals("Burger House", restaurant.getName());
+    }
+
+    @Test
+    void testFindByIdNotFound() {
+        RestaurantRepository repo = new RestaurantRepository(new InMemoryDatabase());
+
+        assertNull(repo.findById(999));
+    }
 }

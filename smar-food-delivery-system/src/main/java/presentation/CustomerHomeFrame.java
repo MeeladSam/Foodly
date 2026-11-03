@@ -1,6 +1,7 @@
 
 package presentation;
 
+import domain.Cart;
 import domain.Restaurant;
 import domain.User;
 import service.RestaurantService;
@@ -19,6 +20,7 @@ import java.util.Locale;
 public class CustomerHomeFrame extends JFrame {
 
     private final User user;
+    private final Cart cart = new Cart();
     private final RestaurantService restaurantService =
             new RestaurantService();
 
@@ -117,8 +119,25 @@ public class CustomerHomeFrame extends JFrame {
         restaurantsButton.addActionListener(e ->
                 openRestaurantBrowser());
 
+        FoodlyUI.Button ordersButton = new FoodlyUI.Button(
+                "My Orders",
+                FoodlyUI.GREEN_LIGHT,
+                FoodlyUI.WHITE);
+
+        ordersButton.addActionListener(e ->
+                new OrdersDialog(this, user).setVisible(true));
+
+        FoodlyUI.Button cartButton = new FoodlyUI.Button(
+                "My Cart",
+                FoodlyUI.GREEN_LIGHT,
+                FoodlyUI.WHITE);
+
+        cartButton.addActionListener(e -> openCart());
+
         navigation.add(homeNav);
         navigation.add(restaurantsButton);
+        navigation.add(ordersButton);
+        navigation.add(cartButton);
 
         header.add(navigation, BorderLayout.CENTER);
 
@@ -555,7 +574,7 @@ public class CustomerHomeFrame extends JFrame {
 
         menuButton.addActionListener(e ->
                 new RestaurantMenuDialog(
-                        this, restaurant).setVisible(true));
+                        this, user, cart, restaurant).setVisible(true));
 
         JPanel buttonArea = new JPanel(
                 new FlowLayout(FlowLayout.RIGHT, 0, 0));
@@ -648,6 +667,17 @@ public class CustomerHomeFrame extends JFrame {
     }
 
     private void openRestaurantBrowser() {
-        new RestaurantMenuDialog(this).setVisible(true);
+        new RestaurantMenuDialog(this, user, cart).setVisible(true);
+    }
+
+    private void openCart() {
+        if (cart.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Your cart is empty.",
+                    "My Cart", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        Restaurant restaurant = restaurantService.getRestaurant(cart.getRestaurantId());
+        new CheckoutDialog(this, user, restaurant, cart, () -> { }).setVisible(true);
     }
 }
