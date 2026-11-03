@@ -1,38 +1,22 @@
 package persistence;
 
-import java.sql.*;
 import domain.User;
-
-/**
- * Handles user database operations, such as finding users by email.
- */	
 
 public class UserRepository {
 
-    public User findByEmail(String email) throws SQLException {
+    private final InMemoryDatabase database;
 
-        String sql = "SELECT * FROM users WHERE email = ?";
+    public UserRepository(InMemoryDatabase database) {
+        this.database = database;
+    }
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setString(1, email);
-
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    return new User(
-                        rs.getInt("id"),
-                        rs.getString("name"),
-                        rs.getString("email"),
-                        rs.getString("password"),
-                        rs.getString("role")
-                    );
-                }
+    public User findByEmail(String email) {
+        for (User user : database.getUsers()) {
+            if (user.getEmail().equals(email)) {
+                return user;
             }
         }
 
         return null;
     }
 }
-
-

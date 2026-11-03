@@ -1,0 +1,120 @@
+package persistence;
+
+import domain.MenuItem;
+import domain.Restaurant;
+import domain.User;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The app shares one instance through getShared() so every service sees the same data.
+ * Tests create their own with new InMemoryDatabase() to start from clean sample data.
+ */
+public class InMemoryDatabase {
+
+    private static final InMemoryDatabase shared = new InMemoryDatabase();
+
+    private final List<User> users = new ArrayList<>();
+    private final List<Restaurant> restaurants = new ArrayList<>();
+    private final List<MenuItem> menuItems = new ArrayList<>();
+
+    public InMemoryDatabase() {
+        loadUsers();
+        loadRestaurants();
+        loadMenuItems();
+    }
+
+    public static InMemoryDatabase getShared() {
+        return shared;
+    }
+
+    List<User> getUsers() {
+        return users;
+    }
+
+    List<Restaurant> getRestaurants() {
+        return restaurants;
+    }
+
+    List<MenuItem> getMenuItems() {
+        return menuItems;
+    }
+
+    private void loadUsers() {
+        users.add(new User(1, "Test User", "test@example.com", "test_hash", "Customer"));
+        users.add(new User(2, "Test Manager", "manager@foodly.com", "123456", "Manager"));
+    }
+
+    private void loadRestaurants() {
+        restaurants.add(new Restaurant(1, "Burger House", "Fresh burgers and fries", "Tulkarm", true, 2.0, 30.0, 8.0, 20.0));
+        restaurants.add(new Restaurant(2, "Pizza Corner", "Italian pizza and pasta", "Nablus", true, 22.0, 25.0, 10.0, 30.0));
+        restaurants.add(new Restaurant(3, "Chicken Spot", "Grilled and crispy chicken", "Ramallah", false, 24.0, 2.0, 10.0, 25.0));
+        restaurants.add(new Restaurant(4, "Shawarma Station", "Fresh shawarma and Arabic meals", "Tulkarm", true, 1.0, 31.5, 6.0, 15.0));
+        restaurants.add(new Restaurant(5, "Chicken Kingdom", "Crispy chicken and wings", "Nablus", true, 21.0, 26.5, 8.0, 25.0));
+        restaurants.add(new Restaurant(6, "Pasta Garden", "Fresh Italian pasta and sauces", "Ramallah", true, 25.5, 1.0, 10.0, 30.0));
+        restaurants.add(new Restaurant(7, "Falafel Corner", "Traditional Palestinian street food", "Tulkarm", true, 3.0, 29.0, 5.0, 10.0));
+        restaurants.add(new Restaurant(8, "Grill Masters", "BBQ, kebabs and grilled meat", "Jenin", true, 26.0, 48.0, 12.0, 40.0));
+        restaurants.add(new Restaurant(9, "Sweet Spot", "Desserts, waffles and milkshakes", "Nablus", true, 23.5, 24.0, 7.0, 15.0));
+        restaurants.add(new Restaurant(10, "Sushi House", "Japanese sushi and Asian dishes", "Ramallah", true, 26.5, 3.0, 12.0, 35.0));
+    }
+
+    private void loadMenuItems() {
+        menuItems.add(new MenuItem(1, 1, "Beef Burger", "Beef burger with cheese", 25.0, true));
+        menuItems.add(new MenuItem(2, 1, "Chicken Burger", "Crispy chicken burger", 22.0, true));
+        menuItems.add(new MenuItem(3, 1, "Double Burger", "Double beef burger", 35.0, false));
+
+        menuItems.add(new MenuItem(4, 2, "Margherita Pizza", "Classic cheese pizza", 30.0, true));
+        menuItems.add(new MenuItem(5, 2, "Pepperoni Pizza", "Pizza with pepperoni", 38.0, true));
+
+        menuItems.add(new MenuItem(6, 3, "Grilled Chicken", "Grilled chicken meal", 40.0, true));
+
+        menuItems.add(new MenuItem(7, 4, "Chicken Shawarma", "Chicken wrap with garlic sauce", 20.0, true));
+        menuItems.add(new MenuItem(8, 4, "Beef Shawarma", "Beef wrap with tahini sauce", 26.0, true));
+        menuItems.add(new MenuItem(9, 4, "Shawarma Meal", "Wrap, fries and a drink", 32.0, true));
+        menuItems.add(new MenuItem(10, 4, "Arabic Shawarma", "Sliced shawarma with sides", 38.0, true));
+        menuItems.add(new MenuItem(11, 4, "Shawarma Box", "Chicken shawarma with fries", 29.0, true));
+        menuItems.add(new MenuItem(12, 4, "Family Shawarma", "Large sharing shawarma platter", 75.0, true));
+
+        menuItems.add(new MenuItem(13, 5, "Crispy Chicken", "Crispy chicken pieces", 34.0, true));
+        menuItems.add(new MenuItem(14, 5, "Chicken Wings", "Six spicy wings", 28.0, true));
+        menuItems.add(new MenuItem(15, 5, "Chicken Strips", "Golden chicken strips", 25.0, true));
+        menuItems.add(new MenuItem(16, 5, "Zinger Sandwich", "Spicy chicken sandwich", 24.0, true));
+        menuItems.add(new MenuItem(17, 5, "Chicken Bucket", "Sharing fried chicken bucket", 68.0, true));
+        menuItems.add(new MenuItem(18, 5, "Chicken Wrap", "Grilled chicken wrap", 22.0, true));
+
+        menuItems.add(new MenuItem(19, 6, "Alfredo Pasta", "Creamy white sauce pasta", 36.0, true));
+        menuItems.add(new MenuItem(20, 6, "Penne Arrabbiata", "Spicy tomato sauce pasta", 30.0, true));
+        menuItems.add(new MenuItem(21, 6, "Chicken Pasta", "Pasta with grilled chicken", 39.0, true));
+        menuItems.add(new MenuItem(22, 6, "Pesto Pasta", "Basil pesto and parmesan", 37.0, true));
+        menuItems.add(new MenuItem(23, 6, "Lasagna", "Baked layered pasta", 42.0, true));
+        menuItems.add(new MenuItem(24, 6, "Mac and Cheese", "Creamy baked macaroni", 32.0, true));
+
+        menuItems.add(new MenuItem(25, 7, "Falafel Sandwich", "Falafel with salad and tahini", 8.0, true));
+        menuItems.add(new MenuItem(26, 7, "Falafel Plate", "Falafel with vegetables", 16.0, true));
+        menuItems.add(new MenuItem(27, 7, "Hummus Plate", "Fresh hummus with olive oil", 13.0, true));
+        menuItems.add(new MenuItem(28, 7, "Foul Plate", "Traditional fava bean dish", 14.0, true));
+        menuItems.add(new MenuItem(29, 7, "Falafel Combo", "Sandwich, fries and a drink", 20.0, true));
+        menuItems.add(new MenuItem(30, 7, "Musabaha", "Warm chickpeas with tahini", 15.0, true));
+
+        menuItems.add(new MenuItem(31, 8, "Kebab Plate", "Grilled kebab with rice", 44.0, true));
+        menuItems.add(new MenuItem(32, 8, "Mixed Grill", "Selection of grilled meats", 65.0, true));
+        menuItems.add(new MenuItem(33, 8, "Shish Tawook", "Grilled chicken skewers", 40.0, true));
+        menuItems.add(new MenuItem(34, 8, "Lamb Chops", "Grilled lamb chops", 72.0, true));
+        menuItems.add(new MenuItem(35, 8, "Grilled Kofta", "Kofta with vegetables", 43.0, true));
+        menuItems.add(new MenuItem(36, 8, "BBQ Platter", "Family barbecue platter", 95.0, false));
+
+        menuItems.add(new MenuItem(37, 9, "Chocolate Waffle", "Waffle with chocolate sauce", 24.0, true));
+        menuItems.add(new MenuItem(38, 9, "Strawberry Crepe", "Crepe with fresh strawberries", 26.0, true));
+        menuItems.add(new MenuItem(39, 9, "Cheesecake", "Classic creamy cheesecake", 22.0, true));
+        menuItems.add(new MenuItem(40, 9, "Brownie", "Warm chocolate brownie", 18.0, true));
+        menuItems.add(new MenuItem(41, 9, "Oreo Milkshake", "Milkshake with Oreo cookies", 23.0, true));
+        menuItems.add(new MenuItem(42, 9, "Lotus Pancakes", "Pancakes with Lotus spread", 28.0, true));
+
+        menuItems.add(new MenuItem(43, 10, "California Roll", "Crab-style sushi roll", 35.0, true));
+        menuItems.add(new MenuItem(44, 10, "Salmon Roll", "Sushi roll with salmon", 42.0, true));
+        menuItems.add(new MenuItem(45, 10, "Vegetable Roll", "Sushi roll with vegetables", 28.0, true));
+        menuItems.add(new MenuItem(46, 10, "Shrimp Tempura", "Crispy shrimp sushi roll", 45.0, true));
+        menuItems.add(new MenuItem(47, 10, "Sushi Combo", "Assorted sushi selection", 85.0, true));
+        menuItems.add(new MenuItem(48, 10, "Dragon Roll", "Special sushi roll", 55.0, false));
+    }
+}

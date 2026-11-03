@@ -2,8 +2,8 @@
 package service;
 
 import domain.Restaurant;
+import persistence.InMemoryDatabase;
 import persistence.RestaurantRepository;
-import java.sql.SQLException;
 import java.util.List;
 
 /**
@@ -14,10 +14,10 @@ public class RestaurantService {
     private final RestaurantRepository restaurantRepository;
 
     public RestaurantService() {
-        this.restaurantRepository = new RestaurantRepository();
+        this.restaurantRepository = new RestaurantRepository(InMemoryDatabase.getShared());
     }
 
-    public List<Restaurant> getAvailableRestaurants() throws SQLException {
+    public List<Restaurant> getAvailableRestaurants() {
         return restaurantRepository.findOpenRestaurants();
     }
 }

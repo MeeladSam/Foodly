@@ -11,7 +11,6 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -571,18 +570,8 @@ public class CustomerHomeFrame extends JFrame {
     }
 
     private void loadRestaurants() {
-        try {
-            restaurants = restaurantService.getAvailableRestaurants();
-            applyFilters();
-
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Could not load restaurants from SQLite.\n"
-                            + ex.getMessage(),
-                    "Database Error",
-                    JOptionPane.ERROR_MESSAGE);
-        }
+        restaurants = restaurantService.getAvailableRestaurants();
+        applyFilters();
     }
 
     private void applyFilters() {

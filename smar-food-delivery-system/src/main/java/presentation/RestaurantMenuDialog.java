@@ -10,7 +10,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
 
@@ -122,79 +121,74 @@ public class RestaurantMenuDialog extends JDialog {
     }
 
     private void showRestaurants() {
-        try {
-            List<Restaurant> restaurants =
-                    restaurantService.getAvailableRestaurants();
+        List<Restaurant> restaurants =
+                restaurantService.getAvailableRestaurants();
 
-            location.setText("Explore restaurants");
-            back.setVisible(false);
+        location.setText("Explore restaurants");
+        back.setVisible(false);
 
-            JPanel page = createPage();
+        JPanel page = createPage();
 
-            JPanel headingRow = FoodlyUI.transparent(
-                    new BorderLayout());
+        JPanel headingRow = FoodlyUI.transparent(
+                new BorderLayout());
 
-            headingRow.setAlignmentX(
-                    Component.LEFT_ALIGNMENT);
+        headingRow.setAlignmentX(
+                Component.LEFT_ALIGNMENT);
 
-            JPanel headings = FoodlyUI.vertical();
+        JPanel headings = FoodlyUI.vertical();
 
-            headings.add(FoodlyUI.label(
-                    "Find something delicious.",
-                    30, true, FoodlyUI.TEXT));
+        headings.add(FoodlyUI.label(
+                "Find something delicious.",
+                30, true, FoodlyUI.TEXT));
 
-            headings.add(Box.createVerticalStrut(6));
+        headings.add(Box.createVerticalStrut(6));
 
-            headings.add(FoodlyUI.label(
-                    "Choose an open restaurant to explore its menu.",
-                    14, false, FoodlyUI.MUTED));
+        headings.add(FoodlyUI.label(
+                "Choose an open restaurant to explore its menu.",
+                14, false, FoodlyUI.MUTED));
 
-            headingRow.add(headings, BorderLayout.WEST);
+        headingRow.add(headings, BorderLayout.WEST);
 
-            long openCount = restaurants.stream()
-                    .filter(Restaurant::isOpen)
-                    .count();
+        long openCount = restaurants.stream()
+                .filter(Restaurant::isOpen)
+                .count();
 
-            headingRow.add(FoodlyUI.pill(
-                    openCount + " OPEN",
-                    new Color(231, 249, 234),
-                    new Color(37, 125, 58)),
-                    BorderLayout.EAST);
+        headingRow.add(FoodlyUI.pill(
+                openCount + " OPEN",
+                new Color(231, 249, 234),
+                new Color(37, 125, 58)),
+                BorderLayout.EAST);
 
-            page.add(headingRow);
-            page.add(Box.createVerticalStrut(23));
+        page.add(headingRow);
+        page.add(Box.createVerticalStrut(23));
 
-            JPanel grid = new JPanel(
-                    new GridLayout(0, 2, 18, 18));
+        JPanel grid = new JPanel(
+                new GridLayout(0, 2, 18, 18));
 
-            grid.setOpaque(false);
-            grid.setAlignmentX(Component.LEFT_ALIGNMENT);
+        grid.setOpaque(false);
+        grid.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-            for (Restaurant restaurant : restaurants) {
-                if (restaurant.isOpen()) {
-                    grid.add(createRestaurantCard(restaurant));
-                }
+        for (Restaurant restaurant : restaurants) {
+            if (restaurant.isOpen()) {
+                grid.add(createRestaurantCard(restaurant));
             }
-
-            if (openCount == 0) {
-                page.add(FoodlyUI.label(
-                        "No restaurants are open right now.",
-                        16, false, FoodlyUI.MUTED));
-            } else {
-                int rows = (int) Math.ceil(openCount / 2.0);
-
-                grid.setMaximumSize(new Dimension(
-                        Integer.MAX_VALUE,
-                        rows * 312 + Math.max(0, rows - 1) * 18));
-
-                page.add(grid);
-            }
-
-            displayPage(page);
-
-        } catch (SQLException ex) {
-            showError(ex);
         }
+
+        if (openCount == 0) {
+            page.add(FoodlyUI.label(
+                    "No restaurants are open right now.",
+                    16, false, FoodlyUI.MUTED));
+        } else {
+            int rows = (int) Math.ceil(openCount / 2.0);
+
+            grid.setMaximumSize(new Dimension(
+                    Integer.MAX_VALUE,
+                    rows * 312 + Math.max(0, rows - 1) * 18));
+
+            page.add(grid);
+        }
+
+        displayPage(page);
     }
 
     private JPanel createRestaurantCard(
@@ -356,88 +350,82 @@ public class RestaurantMenuDialog extends JDialog {
     }
 
     private void showMenu(Restaurant restaurant) {
-        try {
-            List<MenuItem> menu =
-                    menuService.getAvailableMenu(
-                            restaurant.getId());
+        List<MenuItem> menu =
+                menuService.getAvailableMenu(
+                        restaurant.getId());
 
-            location.setText(
-                    "Restaurants  /  " + restaurant.getName());
+        location.setText(
+                "Restaurants  /  " + restaurant.getName());
 
-            back.setVisible(true);
+        back.setVisible(true);
 
-            JPanel page = createPage();
+        JPanel page = createPage();
 
-            page.add(createRestaurantBanner(restaurant));
-            page.add(Box.createVerticalStrut(26));
+        page.add(createRestaurantBanner(restaurant));
+        page.add(Box.createVerticalStrut(26));
 
-            JPanel heading = FoodlyUI.transparent(
-                    new BorderLayout());
+        JPanel heading = FoodlyUI.transparent(
+                new BorderLayout());
 
-            heading.setAlignmentX(Component.LEFT_ALIGNMENT);
-            heading.setMaximumSize(
-                    new Dimension(Integer.MAX_VALUE, 46));
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        heading.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 46));
 
-            heading.add(FoodlyUI.label(
-                    "What's on the menu?",
-                    28, true, FoodlyUI.TEXT),
-                    BorderLayout.WEST);
+        heading.add(FoodlyUI.label(
+                "What's on the menu?",
+                28, true, FoodlyUI.TEXT),
+                BorderLayout.WEST);
 
-            long availableCount = menu.stream()
-                    .filter(MenuItem::isAvailable)
-                    .count();
+        long availableCount = menu.stream()
+                .filter(MenuItem::isAvailable)
+                .count();
 
-            heading.add(FoodlyUI.pill(
-                    availableCount + " ITEMS AVAILABLE",
-                    FoodlyUI.PEACH,
-                    FoodlyUI.ORANGE),
-                    BorderLayout.EAST);
+        heading.add(FoodlyUI.pill(
+                availableCount + " ITEMS AVAILABLE",
+                FoodlyUI.PEACH,
+                FoodlyUI.ORANGE),
+                BorderLayout.EAST);
 
-            page.add(heading);
-            page.add(Box.createVerticalStrut(16));
+        page.add(heading);
+        page.add(Box.createVerticalStrut(16));
 
-            if (availableCount == 0) {
-                page.add(FoodlyUI.label(
-                        "No available dishes for this restaurant.",
-                        17, false, FoodlyUI.MUTED));
+        if (availableCount == 0) {
+            page.add(FoodlyUI.label(
+                    "No available dishes for this restaurant.",
+                    17, false, FoodlyUI.MUTED));
 
-            } else {
-                JPanel grid = new JPanel(
-                        new GridLayout(0, 2, 18, 18));
+        } else {
+            JPanel grid = new JPanel(
+                    new GridLayout(0, 2, 18, 18));
 
-                grid.setOpaque(false);
-                grid.setAlignmentX(Component.LEFT_ALIGNMENT);
+            grid.setOpaque(false);
+            grid.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-                for (MenuItem item : menu) {
-                    if (item.isAvailable()) {
-                        grid.add(createMenuCard(item));
-                    }
+            for (MenuItem item : menu) {
+                if (item.isAvailable()) {
+                    grid.add(createMenuCard(item));
                 }
-
-                int rows = (int) ((availableCount + 1) / 2);
-
-                grid.setMaximumSize(new Dimension(
-                        Integer.MAX_VALUE,
-                        rows * 188 + Math.max(0, rows - 1) * 18));
-
-                page.add(grid);
             }
 
-            page.add(Box.createVerticalStrut(23));
+            int rows = (int) ((availableCount + 1) / 2);
 
-            JLabel note = FoodlyUI.label(
-                    "ORDERING COMING IN SPRINT 2"
-                    + "  \u2022  Menu and prices loaded from SQLite",
-                    12, true, FoodlyUI.MUTED);
+            grid.setMaximumSize(new Dimension(
+                    Integer.MAX_VALUE,
+                    rows * 188 + Math.max(0, rows - 1) * 18));
 
-            note.setAlignmentX(Component.LEFT_ALIGNMENT);
-            page.add(note);
-
-            displayPage(page);
-
-        } catch (SQLException ex) {
-            showError(ex);
+            page.add(grid);
         }
+
+        page.add(Box.createVerticalStrut(23));
+
+        JLabel note = FoodlyUI.label(
+                "ORDERING COMING IN SPRINT 2",
+                12, true, FoodlyUI.MUTED);
+
+        note.setAlignmentX(Component.LEFT_ALIGNMENT);
+        page.add(note);
+
+        displayPage(page);
     }
 
     private JPanel createMenuCard(MenuItem item) {
@@ -483,14 +471,5 @@ public class RestaurantMenuDialog extends JDialog {
         card.add(information, BorderLayout.CENTER);
 
         return card;
-    }
-
-    private void showError(SQLException ex) {
-        JOptionPane.showMessageDialog(
-                this,
-                "Could not load data from SQLite.\n"
-                        + ex.getMessage(),
-                "Database Error",
-                JOptionPane.ERROR_MESSAGE);
     }
 }

@@ -15,7 +15,7 @@ public class RestaurantRepositoryTest {
     @Test
     void testFindOpenRestaurants() throws Exception {
 
-        RestaurantRepository repo = new RestaurantRepository();
+        RestaurantRepository repo = new RestaurantRepository(new InMemoryDatabase());
 
         List<Restaurant> restaurants = repo.findOpenRestaurants();
 

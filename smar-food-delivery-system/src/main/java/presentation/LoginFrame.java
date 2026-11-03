@@ -2,7 +2,6 @@ package presentation;
 
 import domain.User;
 import service.AuthService;
-import java.sql.SQLException;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -98,33 +97,27 @@ public class LoginFrame extends JFrame {
                 return;
             }
             
-            try {
-                AuthService auth = new AuthService();
-                User user = auth.login(email, password);
+            AuthService auth = new AuthService();
+            User user = auth.login(email, password);
 
-                if (user != null) {
+            if (user != null) {
 
-                    if ("Customer".equals(user.getRole())) {
-                        new CustomerHomeFrame(user).setVisible(true);
+                if ("Customer".equals(user.getRole())) {
+                    new CustomerHomeFrame(user).setVisible(true);
 
-                    } else if ("Manager".equals(user.getRole())) {
-                        new ManagerHomeFrame(user).setVisible(true);
-
-                    } else {
-                        JOptionPane.showMessageDialog(this, "Unknown user role.");
-                        return;
-                    }
-
-                    dispose();
+                } else if ("Manager".equals(user.getRole())) {
+                    new ManagerHomeFrame(user).setVisible(true);
 
                 } else {
-                    JOptionPane.showMessageDialog(this,
-                        "Invalid email or password.");
+                    JOptionPane.showMessageDialog(this, "Unknown user role.");
+                    return;
                 }
 
-            } catch (SQLException ex) {
+                dispose();
+
+            } else {
                 JOptionPane.showMessageDialog(this,
-                    "Database connection error.");
+                    "Invalid email or password.");
             }
         });
         

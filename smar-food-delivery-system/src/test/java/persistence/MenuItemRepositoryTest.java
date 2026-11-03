@@ -10,7 +10,7 @@ public class MenuItemRepositoryTest {
 
     @Test
     void testFindAvailableReturnsOnlyAvailableItems() throws Exception {
-        MenuItemRepository repo = new MenuItemRepository();
+        MenuItemRepository repo = new MenuItemRepository(new InMemoryDatabase());
 
         List<MenuItem> items = repo.findAvailableByRestaurantId(1);
 
@@ -22,7 +22,7 @@ public class MenuItemRepositoryTest {
 
     @Test
     void testUnavailableItemIsHidden() throws Exception {
-        MenuItemRepository repo = new MenuItemRepository();
+        MenuItemRepository repo = new MenuItemRepository(new InMemoryDatabase());
 
         List<MenuItem> items = repo.findAvailableByRestaurantId(1);
 
@@ -33,7 +33,7 @@ public class MenuItemRepositoryTest {
 
     @Test
     void testItemPropertiesIsCorrect() throws Exception {
-        MenuItemRepository repo = new MenuItemRepository();
+        MenuItemRepository repo = new MenuItemRepository(new InMemoryDatabase());
 
         List<MenuItem> items = repo.findAvailableByRestaurantId(1);
 
@@ -50,7 +50,7 @@ public class MenuItemRepositoryTest {
 
     @Test
     void testItemsBelongToRequestedRestaurant() throws Exception {
-        MenuItemRepository repo = new MenuItemRepository();
+        MenuItemRepository repo = new MenuItemRepository(new InMemoryDatabase());
 
         List<MenuItem> items = repo.findAvailableByRestaurantId(2);
 
@@ -62,7 +62,7 @@ public class MenuItemRepositoryTest {
 
     @Test
     void testUnknownRestaurantReturnsEmptyList() throws Exception {
-        MenuItemRepository repo = new MenuItemRepository();
+        MenuItemRepository repo = new MenuItemRepository(new InMemoryDatabase());
 
         List<MenuItem> items = repo.findAvailableByRestaurantId(9999);
 
