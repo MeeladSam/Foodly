@@ -11,7 +11,7 @@ public class Order {
     private final double deliveryX;
     private final double deliveryY;
     private final List<OrderItem> items;
-    private final OrderStatus status;
+    private OrderStatus status;
 
     public Order(int customerId, int restaurantId, String deliveryAddress,
                  double deliveryX, double deliveryY, List<OrderItem> items) {
@@ -58,6 +58,10 @@ public class Order {
 
     public OrderStatus getStatus() {
         return status;
+    }
+
+    public void setStatus(OrderStatus status) {
+        this.status = status;
     }
 
     public double getSubtotal() {

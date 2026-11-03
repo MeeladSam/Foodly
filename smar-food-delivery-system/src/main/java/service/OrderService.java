@@ -3,6 +3,7 @@ package service;
 import domain.MenuItem;
 import domain.Order;
 import domain.OrderItem;
+import domain.OrderStatus;
 import domain.Restaurant;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,6 +61,25 @@ public class OrderService {
 
     public Order findOrder(int orderId) {
         return orderRepository.findById(orderId);
+    }
+
+    public Order cancelOrder(int orderId) throws InvalidOrderException {
+        Order order = orderRepository.findById(orderId);
+
+        if (order == null) {
+            throw new InvalidOrderException("Order not found.");
+        }
+
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new InvalidOrderException("Order is already cancelled.");
+        }
+
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new InvalidOrderException("Only pending orders can be cancelled.");
+        }
+
+        order.setStatus(OrderStatus.CANCELLED);
+        return order;
     }
 
     private OrderItem createOrderItem(int restaurantId, int menuItemId, Integer quantity)

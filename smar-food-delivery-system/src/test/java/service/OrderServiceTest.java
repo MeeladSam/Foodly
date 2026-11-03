@@ -243,4 +243,64 @@ public class OrderServiceTest {
 
         assertNull(service.findOrder(1));
     }
+
+    @Test
+    void testPendingOrderCanBeCancelled() throws Exception {
+        OrderService service = new OrderService(new InMemoryDatabase());
+        Order order = placeBurgerOrder(service, cart(BEEF_BURGER, 1));
+
+        service.cancelOrder(order.getId());
+
+        assertEquals(OrderStatus.CANCELLED, service.findOrder(order.getId()).getStatus());
+    }
+
+    @Test
+    void testOrderInPreparationCannotBeCancelled() throws Exception {
+        OrderService service = new OrderService(new InMemoryDatabase());
+        Order order = placeBurgerOrder(service, cart(BEEF_BURGER, 1));
+        order.setStatus(OrderStatus.PREPARING);
+
+        InvalidOrderException ex = assertThrows(InvalidOrderException.class,
+                () -> service.cancelOrder(order.getId()));
+
+        assertEquals("Only pending orders can be cancelled.", ex.getMessage());
+        assertEquals(OrderStatus.PREPARING, order.getStatus());
+    }
+
+    @Test
+    void testOnlyPendingOrdersCanBeCancelled() throws Exception {
+        OrderService service = new OrderService(new InMemoryDatabase());
+        OrderStatus[] blocked = {
+            OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.READY,
+            OrderStatus.OUT_FOR_DELIVERY, OrderStatus.DELIVERED
+        };
+
+        for (OrderStatus status : blocked) {
+            Order order = placeBurgerOrder(service, cart(BEEF_BURGER, 1));
+            order.setStatus(status);
+
+            assertThrows(InvalidOrderException.class,
+                    () -> service.cancelOrder(order.getId()), status.name());
+            assertEquals(status, order.getStatus());
+        }
+    }
+
+    @Test
+    void testCancelledOrderCannotBeCancelledAgain() throws Exception {
+        OrderService service = new OrderService(new InMemoryDatabase());
+        Order order = placeBurgerOrder(service, cart(BEEF_BURGER, 1));
+        service.cancelOrder(order.getId());
+
+        InvalidOrderException ex = assertThrows(InvalidOrderException.class,
+                () -> service.cancelOrder(order.getId()));
+
+        assertEquals("Order is already cancelled.", ex.getMessage());
+    }
+
+    @Test
+    void testCancelUnknownOrderRejected() {
+        OrderService service = new OrderService(new InMemoryDatabase());
+
+        assertThrows(InvalidOrderException.class, () -> service.cancelOrder(999));
+    }
 }
