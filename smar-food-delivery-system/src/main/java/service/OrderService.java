@@ -58,7 +58,10 @@ public class OrderService {
         deliveryPolicy.checkZoneAndMinimum(restaurant, deliveryX, deliveryY, order.getSubtotal());
 
         Order savedOrder = orderRepository.save(order);
+
         savedOrder.addStatusObserver(notificationService);
+        savedOrder.addDriverAssignmentObserver(notificationService);
+
         return savedOrder;    }
 
     public Order findOrder(int orderId) {
