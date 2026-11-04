@@ -1,6 +1,9 @@
 package domain;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Objects;
+import observer.OrderStatusObserver;
 
 public class Order {
 
@@ -12,6 +15,7 @@ public class Order {
     private final double deliveryY;
     private final List<OrderItem> items;
     private OrderStatus status;
+    private final List<OrderStatusObserver> observers = new ArrayList<>();
 
     public Order(int customerId, int restaurantId, String deliveryAddress,
                  double deliveryX, double deliveryY, List<OrderItem> items) {
@@ -60,8 +64,20 @@ public class Order {
         return status;
     }
 
-    public void setStatus(OrderStatus status) {
-        this.status = status;
+    public void setStatus(OrderStatus newStatus) {
+
+        Objects.requireNonNull(newStatus);
+
+        if (this.status == newStatus) {
+            return;
+        }
+
+        OrderStatus oldStatus = this.status;
+        this.status = newStatus;
+
+        for (OrderStatusObserver observer : List.copyOf(observers)) {
+            observer.onStatusChanged(this, oldStatus, newStatus);
+        }
     }
 
     public double getSubtotal() {
@@ -75,4 +91,13 @@ public class Order {
     public double getTotal() {
         return getSubtotal();
     }
+    
+    public void addStatusObserver(OrderStatusObserver observer) {
+        observers.add(Objects.requireNonNull(observer));
+    }
+
+    public void removeStatusObserver(OrderStatusObserver observer) {
+        observers.remove(observer);
+    }
+    
 }

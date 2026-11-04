@@ -19,6 +19,7 @@ public class OrderService {
     private final MenuItemRepository menuItemRepository;
     private final RestaurantRepository restaurantRepository;
     private final DeliveryPolicy deliveryPolicy = new DeliveryPolicy();
+    private final NotificationService notificationService = new NotificationService();
 
     public OrderService() {
         this(InMemoryDatabase.getShared());
@@ -56,8 +57,9 @@ public class OrderService {
 
         deliveryPolicy.checkZoneAndMinimum(restaurant, deliveryX, deliveryY, order.getSubtotal());
 
-        return orderRepository.save(order);
-    }
+        Order savedOrder = orderRepository.save(order);
+        savedOrder.addStatusObserver(notificationService);
+        return savedOrder;    }
 
     public Order findOrder(int orderId) {
         return orderRepository.findById(orderId);
@@ -112,5 +114,9 @@ public class OrderService {
 
         return new OrderItem(menuItem.getId(), menuItem.getName(),
                 quantity, menuItem.getPrice());
+    }
+    
+    public NotificationService getNotificationService() {
+        return notificationService;
     }
 }
