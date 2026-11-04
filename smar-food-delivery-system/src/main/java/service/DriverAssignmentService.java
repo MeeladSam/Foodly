@@ -1,0 +1,140 @@
+package service;
+
+import domain.Driver;
+import domain.DriverStatus;
+import domain.Order;
+import domain.OrderStatus;
+import persistence.DriverRepository;
+import persistence.InMemoryDatabase;
+import persistence.OrderRepository;
+import domain.Restaurant;
+import persistence.RestaurantRepository;
+import strategy.DriverSelectionStrategy;
+
+
+public class DriverAssignmentService {
+
+	private final RestaurantRepository restaurantRepository;
+    private final InMemoryDatabase database;
+    private final DriverRepository driverRepository;
+    private final OrderRepository orderRepository;
+
+    public DriverAssignmentService() {
+        this(InMemoryDatabase.getShared());
+    }
+
+    public DriverAssignmentService(InMemoryDatabase database) {
+        this.database = database;
+        this.driverRepository = new DriverRepository(database);
+        this.orderRepository = new OrderRepository(database);
+        this.restaurantRepository = new RestaurantRepository(database);
+        }
+
+    public Driver assignDriver(int orderId, int driverId)
+            throws InvalidOrderException {
+
+        synchronized (database) {
+
+            Order order = orderRepository.findById(orderId);
+
+            if (order == null) {
+                throw new InvalidOrderException(
+                    "Order not found."
+                );
+            }
+
+            if (order.getStatus() == OrderStatus.CANCELLED
+                    || order.getStatus() == OrderStatus.DELIVERED) {
+
+                throw new InvalidOrderException(
+                    "Driver cannot be assigned to this order."
+                );
+            }
+
+            if (order.getAssignedDriverId() != null) {
+                throw new InvalidOrderException(
+                    "Order already has an assigned driver."
+                );
+            }
+
+            Driver driver = driverRepository.findById(driverId);
+
+            if (driver == null) {
+                throw new InvalidOrderException(
+                    "Driver not found."
+                );
+            }
+
+            if (driver.getStatus() != DriverStatus.AVAILABLE) {
+                throw new InvalidOrderException(
+                    "Driver is not available."
+                );
+            }
+
+            driver.setStatus(DriverStatus.BUSY);
+            order.setAssignedDriverId(driver.getId());
+
+            return driver;
+        }
+    }
+    
+    public Driver assignBestDriver(
+            int orderId,
+            DriverSelectionStrategy strategy)
+            throws InvalidOrderException {
+
+        if (strategy == null) {
+            throw new IllegalArgumentException(
+                "Selection strategy is required."
+            );
+        }
+
+        synchronized (database) {
+
+            Order order = orderRepository.findById(orderId);
+
+            if (order == null) {
+                throw new InvalidOrderException(
+                    "Order not found."
+                );
+            }
+
+            if (order.getStatus() == OrderStatus.CANCELLED
+                    || order.getStatus() == OrderStatus.DELIVERED) {
+                throw new InvalidOrderException(
+                    "Driver cannot be assigned to this order."
+                );
+            }
+
+            if (order.getAssignedDriverId() != null) {
+                throw new InvalidOrderException(
+                    "Order already has an assigned driver."
+                );
+            }
+
+            Restaurant restaurant =
+                restaurantRepository.findById(
+                    order.getRestaurantId()
+                );
+
+            if (restaurant == null) {
+                throw new InvalidOrderException(
+                    "Restaurant not found."
+                );
+            }
+
+            Driver selected = strategy.selectDriver(
+                driverRepository.findAvailableDrivers(),
+                restaurant
+            );
+
+            if (selected == null) {
+                throw new InvalidOrderException(
+                    "No eligible drivers available."
+                );
+            }
+
+            return assignDriver(orderId, selected.getId());
+        }
+    }
+}
