@@ -26,13 +26,19 @@ public class DriverAssignmentServiceTest {
         driverRepository = new DriverRepository(database);
     }
 
-    private Order createOrder() throws InvalidOrderException {
-        return orderService.placeOrder(
-            1, 1, "Tulkarm",
-            2.0, 30.0,
-            Map.of(1, 1)
-        );
-    }
+
+private Order createOrder() throws InvalidOrderException {
+    Order order = orderService.placeOrder(
+        1, 1, "Tulkarm",
+        2.0, 30.0,
+        Map.of(1, 1)
+    );
+
+    // Simulate the order being confirmed
+    order.setStatus(OrderStatus.CONFIRMED);
+
+    return order;
+}
 
     @Test
     void availableDriverCanBeAssigned() throws Exception {
@@ -108,14 +114,52 @@ public class DriverAssignmentServiceTest {
         );
     }
 
-    @Test
-    void cancelledOrderCannotReceiveDriver() throws Exception {
-        Order order = createOrder();
-        order.setStatus(OrderStatus.CANCELLED);
 
-        assertThrows(
-            InvalidOrderException.class,
-            () -> assignmentService.assignDriver(order.getId(), 1)
-        );
-    }
+@Test
+void cancelledOrderCannotReceiveDriver() throws Exception {
+
+    Order order = orderService.placeOrder(
+        1, 1, "Tulkarm",
+        2.0, 30.0,
+        Map.of(1, 1)
+    );
+
+    orderService.cancelOrder(order.getId());
+
+    assertEquals(OrderStatus.CANCELLED, order.getStatus());
+
+    assertThrows(
+        InvalidOrderException.class,
+        () -> assignmentService.assignDriver(order.getId(), 1)
+    );
+}
+
+
+    
+
+@Test
+void pendingOrderCannotReceiveDriver() throws Exception {
+
+    Order order = orderService.placeOrder(
+        1, 1, "Tulkarm",
+        2.0, 30.0,
+        Map.of(1, 1)
+    );
+
+    assertEquals(OrderStatus.PENDING, order.getStatus());
+
+    assertThrows(
+        InvalidOrderException.class,
+        () -> assignmentService.assignDriver(order.getId(), 1)
+    );
+
+    assertNull(order.getAssignedDriverId());
+
+    assertEquals(
+        DriverStatus.AVAILABLE,
+        driverRepository.findById(1).getStatus()
+    );
+}
+
+    
 }

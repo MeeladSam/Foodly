@@ -1,17 +1,32 @@
+
 package service;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 import domain.Order;
 import domain.OrderStatus;
 import observer.DriverAssignmentObserver;
 import observer.OrderStatusObserver;
+import persistence.InMemoryDatabase;
 
 public class NotificationService
         implements OrderStatusObserver, DriverAssignmentObserver {
+
+    private static final Map<InMemoryDatabase, NotificationService> INSTANCES =
+            new WeakHashMap<>();
+
+    public static synchronized NotificationService forDatabase(
+            InMemoryDatabase database) {
+
+        return INSTANCES.computeIfAbsent(
+                database,
+                db -> new NotificationService()
+        );
+    }
 
     private final List<String> messages = new ArrayList<>();
 
@@ -26,59 +41,86 @@ public class NotificationService
 
         String message;
 
-        if (newStatus == OrderStatus.OUT_FOR_DELIVERY) {
+        switch (newStatus) {
+            case CONFIRMED:
+                message = "Your order has been confirmed.";
+                break;
 
-            message = "Order #" + order.getId()
-                    + ": Your order is out for delivery.";
+            case PREPARING:
+                message = "The restaurant is preparing your order.";
+                break;
 
-        } else if (newStatus == OrderStatus.DELIVERED) {
+            case READY:
+                message = "Your order is ready for pickup.";
+                break;
 
-            message = "Order #" + order.getId()
-                    + ": Your order has been delivered.";
+            case OUT_FOR_DELIVERY:
+                message = "Your order is out for delivery.";
+                break;
 
-        } else {
+            case DELIVERED:
+                message = "Your order has been delivered.";
+                break;
 
-            message = "Order #" + order.getId()
-                    + " status changed from " + oldStatus
-                    + " to " + newStatus;
+            case CANCELLED:
+                message = "Your order has been cancelled.";
+                break;
+
+            default:
+                return;
         }
 
-        saveNotification(order, message);
+        saveNotification(
+                order,
+                "Order #" + order.getId() + ": " + message
+        );
     }
 
     @Override
     public void onDriverAssigned(Order order, int driverId) {
 
-        String message = "Order #" + order.getId()
+        saveNotification(
+                order,
+                "Order #" + order.getId()
                 + ": Driver #" + driverId
-                + " has been assigned to your order.";
-
-        saveNotification(order, message);
+                + " has been assigned to your order."
+        );
     }
 
-    private void saveNotification(Order order, String message) {
+    private synchronized void saveNotification(
+            Order order,
+            String message) {
 
         messages.add(message);
 
         customerMessages
-            .computeIfAbsent(
-                order.getCustomerId(),
-                id -> new ArrayList<>()
-            )
-            .add(message);
+                .computeIfAbsent(
+                        order.getCustomerId(),
+                        id -> new ArrayList<>()
+                )
+                .add(message);
     }
 
-    public List<String> getMessages() {
+    public synchronized List<String> getMessages() {
         return List.copyOf(messages);
     }
 
-    public List<String> getMessagesForCustomer(int customerId) {
+    public synchronized List<String> getMessagesForCustomer(
+            int customerId) {
 
         return List.copyOf(
-            customerMessages.getOrDefault(
-                customerId,
-                List.of()
-            )
+                customerMessages.getOrDefault(
+                        customerId,
+                        List.of()
+                )
+        );
+    }
+    
+    public void notifyOrderPlaced(Order order) {
+        saveNotification(
+            order,
+            "Order #" + order.getId()
+            + ": Your order has been received and is awaiting confirmation."
         );
     }
 }

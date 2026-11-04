@@ -74,23 +74,58 @@ public class Order {
         return status;
     }
 
-    public void setStatus(OrderStatus newStatus) {
-        Objects.requireNonNull(newStatus);
 
-        if (this.status == newStatus) {
-            return;
-        }
+public synchronized void setStatus(OrderStatus newStatus) {
+    Objects.requireNonNull(newStatus, "Order status cannot be null");
 
-        OrderStatus oldStatus = this.status;
-        this.status = newStatus;
-
-        for (OrderStatusObserver observer :
-                List.copyOf(observers)) {
-            observer.onStatusChanged(
-                this, oldStatus, newStatus
-            );
-        }
+    if (this.status == newStatus) {
+        return;
     }
+
+    if (!isValidTransition(this.status, newStatus)) {
+        throw new IllegalStateException(
+                "Invalid order status transition: "
+                + this.status + " -> " + newStatus
+        );
+    }
+
+    OrderStatus oldStatus = this.status;
+    this.status = newStatus;
+
+    for (OrderStatusObserver observer : List.copyOf(observers)) {
+        observer.onStatusChanged(this, oldStatus, newStatus);
+    }
+}
+
+private boolean isValidTransition(
+        OrderStatus current,
+        OrderStatus next) {
+
+    switch (current) {
+        case PENDING:
+            return next == OrderStatus.CONFIRMED
+                    || next == OrderStatus.CANCELLED;
+
+        case CONFIRMED:
+            return next == OrderStatus.PREPARING;
+
+        case PREPARING:
+            return next == OrderStatus.READY;
+
+        case READY:
+            return next == OrderStatus.OUT_FOR_DELIVERY;
+
+        case OUT_FOR_DELIVERY:
+            return next == OrderStatus.DELIVERED;
+
+        case DELIVERED:
+        case CANCELLED:
+            return false;
+
+        default:
+            return false;
+    }
+}
 
     public Integer getAssignedDriverId() {
         return assignedDriverId;

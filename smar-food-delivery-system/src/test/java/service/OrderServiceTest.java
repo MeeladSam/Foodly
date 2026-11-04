@@ -258,6 +258,7 @@ public class OrderServiceTest {
     void testOrderInPreparationCannotBeCancelled() throws Exception {
         OrderService service = new OrderService(new InMemoryDatabase());
         Order order = placeBurgerOrder(service, cart(BEEF_BURGER, 1));
+        order.setStatus(OrderStatus.CONFIRMED);
         order.setStatus(OrderStatus.PREPARING);
 
         InvalidOrderException ex = assertThrows(InvalidOrderException.class,
@@ -277,7 +278,20 @@ public class OrderServiceTest {
 
         for (OrderStatus status : blocked) {
             Order order = placeBurgerOrder(service, cart(BEEF_BURGER, 1));
-            order.setStatus(status);
+            OrderStatus[] steps = {
+                    OrderStatus.CONFIRMED,
+                    OrderStatus.PREPARING,
+                    OrderStatus.READY,
+                    OrderStatus.OUT_FOR_DELIVERY,
+                    OrderStatus.DELIVERED
+            };
+
+            for (OrderStatus step : steps) {
+                order.setStatus(step);
+                if (step == status) {
+                    break;
+                }
+            }
 
             assertThrows(InvalidOrderException.class,
                     () -> service.cancelOrder(order.getId()), status.name());
