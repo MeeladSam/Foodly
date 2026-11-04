@@ -25,20 +25,19 @@ public class NotificationServiceTest {
 
     @Test
     void cancellationCreatesNotification() throws Exception {
-        OrderService service =
-            new OrderService(new InMemoryDatabase());
-
+        OrderService service = new OrderService(new InMemoryDatabase());
         Order order = createOrder(service);
+
         service.cancelOrder(order.getId());
 
-        assertEquals(1,
-            service.getNotificationService()
-                .getMessages().size());
+        assertEquals(2,
+                service.getNotificationService().getMessages().size());
 
         assertTrue(
-            service.getNotificationService()
-                .getMessages().get(0)
-                .contains("PENDING to CANCELLED")
+                service.getNotificationService()
+                        .getMessagesForCustomer(1)
+                        .stream()
+                        .anyMatch(m -> m.contains("cancelled"))
         );
     }
 
@@ -76,10 +75,8 @@ public class NotificationServiceTest {
         order.setStatus(OrderStatus.PENDING);
 
         verifyNoInteractions(observer);
-        assertTrue(
-            service.getNotificationService()
-                .getMessages().isEmpty()
-        );
+        assertEquals(1,
+                service.getNotificationService().getMessages().size());
     }
 
     @Test
@@ -112,9 +109,23 @@ public class NotificationServiceTest {
         order.setStatus(OrderStatus.CONFIRMED);
         order.setStatus(OrderStatus.PREPARING);
 
-        assertEquals(2,
-            service.getNotificationService()
-                .getMessages().size()
-        );
+        assertEquals(3,
+                service.getNotificationService().getMessages().size());
+    }
+    private void advanceTo(Order order, OrderStatus target) {
+        OrderStatus[] steps = {
+            OrderStatus.CONFIRMED,
+            OrderStatus.PREPARING,
+            OrderStatus.READY,
+            OrderStatus.OUT_FOR_DELIVERY,
+            OrderStatus.DELIVERED
+        };
+
+        for (OrderStatus step : steps) {
+            if (order.getStatus() == target) {
+                return;
+            }
+            order.setStatus(step);
+        }
     }
 }

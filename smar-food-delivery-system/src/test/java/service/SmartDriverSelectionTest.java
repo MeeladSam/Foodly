@@ -29,11 +29,15 @@ public class SmartDriverSelectionTest {
     }
 
     private Order createOrder() throws InvalidOrderException {
-        return orderService.placeOrder(
+        Order order = orderService.placeOrder(
             1, 4, "Tulkarm",
             1.0, 31.5,
             Map.of(7, 1)
         );
+
+        order.setStatus(domain.OrderStatus.CONFIRMED);
+
+        return order;
     }
 
     @Test

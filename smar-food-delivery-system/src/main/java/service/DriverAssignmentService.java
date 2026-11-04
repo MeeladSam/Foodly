@@ -43,11 +43,12 @@ public class DriverAssignmentService {
                 );
             }
 
-            if (order.getStatus() == OrderStatus.CANCELLED
-                    || order.getStatus() == OrderStatus.DELIVERED) {
+            if (order.getStatus() != OrderStatus.CONFIRMED
+                    && order.getStatus() != OrderStatus.PREPARING
+                    && order.getStatus() != OrderStatus.READY) {
 
                 throw new InvalidOrderException(
-                    "Driver cannot be assigned to this order."
+                    "Driver can only be assigned to a confirmed, preparing, or ready order."
                 );
             }
 
@@ -99,10 +100,12 @@ public class DriverAssignmentService {
                 );
             }
 
-            if (order.getStatus() == OrderStatus.CANCELLED
-                    || order.getStatus() == OrderStatus.DELIVERED) {
+            if (order.getStatus() != OrderStatus.CONFIRMED
+                    && order.getStatus() != OrderStatus.PREPARING
+                    && order.getStatus() != OrderStatus.READY) {
+
                 throw new InvalidOrderException(
-                    "Driver cannot be assigned to this order."
+                    "Driver can only be assigned to a confirmed, preparing, or ready order."
                 );
             }
 
