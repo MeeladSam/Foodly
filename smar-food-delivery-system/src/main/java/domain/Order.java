@@ -1,6 +1,9 @@
 package domain;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import observer.OrderStatusObserver;
 
 public class Order {
 
@@ -13,9 +16,10 @@ public class Order {
     private final List<OrderItem> items;
 
     private OrderStatus status;
-
-    // Sprint 3 - Assigned delivery driver
     private Integer assignedDriverId;
+
+    private final List<OrderStatusObserver> observers =
+            new ArrayList<>();
 
     public Order(int customerId, int restaurantId,
                  String deliveryAddress,
@@ -68,8 +72,22 @@ public class Order {
         return status;
     }
 
-    public void setStatus(OrderStatus status) {
-        this.status = status;
+    public void setStatus(OrderStatus newStatus) {
+        Objects.requireNonNull(newStatus);
+
+        if (this.status == newStatus) {
+            return;
+        }
+
+        OrderStatus oldStatus = this.status;
+        this.status = newStatus;
+
+        for (OrderStatusObserver observer :
+                List.copyOf(observers)) {
+            observer.onStatusChanged(
+                this, oldStatus, newStatus
+            );
+        }
     }
 
     public Integer getAssignedDriverId() {
@@ -78,6 +96,14 @@ public class Order {
 
     public void setAssignedDriverId(Integer assignedDriverId) {
         this.assignedDriverId = assignedDriverId;
+    }
+
+    public void addStatusObserver(OrderStatusObserver observer) {
+        observers.add(Objects.requireNonNull(observer));
+    }
+
+    public void removeStatusObserver(OrderStatusObserver observer) {
+        observers.remove(observer);
     }
 
     public double getSubtotal() {
