@@ -1,5 +1,8 @@
 package persistence;
 
+import domain.Driver;
+import domain.DriverStatus;
+
 import domain.MenuItem;
 import domain.Order;
 import domain.Restaurant;
@@ -19,12 +22,15 @@ public class InMemoryDatabase {
     private final List<Restaurant> restaurants = new ArrayList<>();
     private final List<MenuItem> menuItems = new ArrayList<>();
     private final List<Order> orders = new ArrayList<>();
+    private final List<Driver> drivers = new ArrayList<>();
     private int nextOrderId = 1;
 
     public InMemoryDatabase() {
         loadUsers();
         loadRestaurants();
         loadMenuItems();
+        loadDrivers();
+        
     }
 
     public static InMemoryDatabase getShared() {
@@ -50,12 +56,43 @@ public class InMemoryDatabase {
     int nextOrderId() {
         return nextOrderId++;
     }
+    
+    List<Driver> getDrivers() {
+        return drivers;
+    }
 
     private void loadUsers() {
         users.add(new User(1, "Test User", "test@example.com", "test_hash", "Customer"));
         users.add(new User(2, "Test Manager", "manager@foodly.com", "123456", "Manager"));
     }
 
+    private void loadDrivers() {
+        drivers.add(new Driver(
+            1, "Driver One", 2.0, 30.0,
+            DriverStatus.AVAILABLE
+        ));
+
+        drivers.add(new Driver(
+            2, "Driver Two", 3.0, 29.0,
+            DriverStatus.AVAILABLE
+        ));
+
+        drivers.add(new Driver(
+            3, "Driver Three", 22.0, 25.0,
+            DriverStatus.AVAILABLE
+        ));
+
+        drivers.add(new Driver(
+            4, "Driver Four", 25.0, 2.0,
+            DriverStatus.AVAILABLE
+        ));
+
+        drivers.add(new Driver(
+            5, "Driver Five", 26.0, 48.0,
+            DriverStatus.BUSY
+        ));
+    }
+    
     private void loadRestaurants() {
         restaurants.add(new Restaurant(1, "Burger House", "Fresh burgers and fries", "Tulkarm", true, 2.0, 30.0, 8.0, 20.0));
         restaurants.add(new Restaurant(2, "Pizza Corner", "Italian pizza and pasta", "Nablus", true, 22.0, 25.0, 10.0, 30.0));

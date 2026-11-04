@@ -11,10 +11,17 @@ public class Order {
     private final double deliveryX;
     private final double deliveryY;
     private final List<OrderItem> items;
+
     private OrderStatus status;
 
-    public Order(int customerId, int restaurantId, String deliveryAddress,
-                 double deliveryX, double deliveryY, List<OrderItem> items) {
+    // Sprint 3 - Assigned delivery driver
+    private Integer assignedDriverId;
+
+    public Order(int customerId, int restaurantId,
+                 String deliveryAddress,
+                 double deliveryX, double deliveryY,
+                 List<OrderItem> items) {
+
         this.customerId = customerId;
         this.restaurantId = restaurantId;
         this.deliveryAddress = deliveryAddress;
@@ -22,6 +29,7 @@ public class Order {
         this.deliveryY = deliveryY;
         this.items = List.copyOf(items);
         this.status = OrderStatus.PENDING;
+        this.assignedDriverId = null;
     }
 
     public int getId() {
@@ -64,11 +72,21 @@ public class Order {
         this.status = status;
     }
 
+    public Integer getAssignedDriverId() {
+        return assignedDriverId;
+    }
+
+    public void setAssignedDriverId(Integer assignedDriverId) {
+        this.assignedDriverId = assignedDriverId;
+    }
+
     public double getSubtotal() {
         double subtotal = 0;
+
         for (OrderItem item : items) {
             subtotal += item.getLineTotal();
         }
+
         return subtotal;
     }
 
