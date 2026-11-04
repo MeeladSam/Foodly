@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import observer.OrderStatusObserver;
+import observer.DriverAssignmentObserver;
 
 public class Order {
 
@@ -14,6 +15,7 @@ public class Order {
     private final double deliveryX;
     private final double deliveryY;
     private final List<OrderItem> items;
+    private final List<DriverAssignmentObserver> driverObservers = new ArrayList<>();
 
     private OrderStatus status;
     private Integer assignedDriverId;
@@ -95,7 +97,20 @@ public class Order {
     }
 
     public void setAssignedDriverId(Integer assignedDriverId) {
+
+        if (Objects.equals(this.assignedDriverId, assignedDriverId)) {
+            return;
+        }
+
         this.assignedDriverId = assignedDriverId;
+
+        if (assignedDriverId != null) {
+            for (DriverAssignmentObserver observer :
+                    List.copyOf(driverObservers)) {
+
+                observer.onDriverAssigned(this, assignedDriverId);
+            }
+        }
     }
 
     public void addStatusObserver(OrderStatusObserver observer) {
@@ -119,4 +134,17 @@ public class Order {
     public double getTotal() {
         return getSubtotal();
     }
+    
+    public void addDriverAssignmentObserver(
+            DriverAssignmentObserver observer) {
+
+        driverObservers.add(Objects.requireNonNull(observer));
+    }
+
+    public void removeDriverAssignmentObserver(
+            DriverAssignmentObserver observer) {
+
+        driverObservers.remove(observer);
+    }
+    
 }
