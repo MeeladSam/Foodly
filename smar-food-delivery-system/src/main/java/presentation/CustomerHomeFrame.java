@@ -134,10 +134,23 @@ public class CustomerHomeFrame extends JFrame {
 
         cartButton.addActionListener(e -> openCart());
 
-        navigation.add(homeNav);
-        navigation.add(restaurantsButton);
-        navigation.add(ordersButton);
-        navigation.add(cartButton);
+
+FoodlyUI.Button notificationsButton = new FoodlyUI.Button(
+        "Notifications",
+        FoodlyUI.GREEN_LIGHT,
+        FoodlyUI.WHITE
+);
+
+notificationsButton.addActionListener(
+        e -> openNotifications()
+);
+
+navigation.add(homeNav);
+navigation.add(restaurantsButton);
+navigation.add(ordersButton);
+navigation.add(notificationsButton);
+navigation.add(cartButton);
+
 
         header.add(navigation, BorderLayout.CENTER);
 
@@ -680,4 +693,193 @@ public class CustomerHomeFrame extends JFrame {
         Restaurant restaurant = restaurantService.getRestaurant(cart.getRestaurantId());
         new CheckoutDialog(this, user, restaurant, cart, () -> { }).setVisible(true);
     }
+    
+    
+
+private void openNotifications() {
+
+    JDialog dialog = new JDialog(
+            this,
+            "Foodly | Notifications",
+            false
+    );
+
+    dialog.setSize(720, 620);
+    dialog.setMinimumSize(new Dimension(580, 460));
+    dialog.setLocationRelativeTo(this);
+    dialog.setDefaultCloseOperation(
+            JDialog.DISPOSE_ON_CLOSE
+    );
+
+    JPanel root = new JPanel(new BorderLayout());
+    root.setBackground(FoodlyUI.CREAM);
+
+    JPanel header = new JPanel(new BorderLayout());
+    header.setBackground(FoodlyUI.GREEN);
+    header.setBorder(
+            new EmptyBorder(20, 28, 20, 28)
+    );
+
+    header.add(
+            FoodlyUI.label(
+                    "FOODLY.  |  Notifications",
+                    23,
+                    true,
+                    FoodlyUI.GOLD
+            ),
+            BorderLayout.WEST
+    );
+
+    FoodlyUI.Button close = new FoodlyUI.Button(
+            "Close",
+            FoodlyUI.ORANGE,
+            FoodlyUI.WHITE
+    );
+
+    close.addActionListener(e -> dialog.dispose());
+    header.add(close, BorderLayout.EAST);
+
+    root.add(header, BorderLayout.NORTH);
+
+    JPanel messagesPanel = FoodlyUI.vertical();
+    messagesPanel.setBorder(
+            new EmptyBorder(25, 30, 30, 30)
+    );
+
+    JScrollPane scroll = new JScrollPane(messagesPanel);
+    FoodlyUI.styleScroll(scroll);
+
+    root.add(scroll, BorderLayout.CENTER);
+
+    service.NotificationService notificationService =
+            new service.OrderService()
+                    .getNotificationService();
+
+    final String[] previousMessages = {null};
+
+    Runnable refreshMessages = () -> {
+
+        java.util.List<String> messages =
+                notificationService
+                        .getMessagesForCustomer(user.getId());
+
+        String currentMessages = String.join(
+                "\n",
+                messages
+        );
+
+        if (currentMessages.equals(previousMessages[0])) {
+            return;
+        }
+
+        previousMessages[0] = currentMessages;
+
+        messagesPanel.removeAll();
+
+        JLabel title = FoodlyUI.label(
+                "Your latest updates",
+                25,
+                true,
+                FoodlyUI.TEXT
+        );
+
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        messagesPanel.add(title);
+        messagesPanel.add(Box.createVerticalStrut(20));
+
+        if (messages.isEmpty()) {
+
+            JLabel empty = FoodlyUI.label(
+                    "No notifications yet.",
+                    16,
+                    false,
+                    FoodlyUI.MUTED
+            );
+
+            empty.setAlignmentX(Component.LEFT_ALIGNMENT);
+            messagesPanel.add(empty);
+
+        } else {
+
+            for (int i = messages.size() - 1; i >= 0; i--) {
+
+                FoodlyUI.Surface card =
+                        new FoodlyUI.Surface(
+                                FoodlyUI.WHITE,
+                                18,
+                                true
+                        );
+
+                card.setLayout(new BorderLayout());
+
+                card.setBorder(
+                        new EmptyBorder(17, 20, 17, 20)
+                );
+
+                card.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+                card.setMaximumSize(
+                        new Dimension(
+                                Integer.MAX_VALUE,
+                                95
+                        )
+                );
+
+                JTextArea messageText = new JTextArea(
+                        messages.get(i)
+                );
+
+                messageText.setFont(
+                        FoodlyUI.font(15, false)
+                );
+
+                messageText.setForeground(FoodlyUI.TEXT);
+                messageText.setOpaque(false);
+                messageText.setEditable(false);
+                messageText.setFocusable(false);
+                messageText.setLineWrap(true);
+                messageText.setWrapStyleWord(true);
+
+                card.add(
+                        messageText,
+                        BorderLayout.CENTER
+                );
+
+                messagesPanel.add(card);
+                messagesPanel.add(
+                        Box.createVerticalStrut(12)
+                );
+            }
+        }
+
+        messagesPanel.revalidate();
+        messagesPanel.repaint();
+    };
+
+    refreshMessages.run();
+
+    Timer notificationTimer = new Timer(
+            1000,
+            e -> refreshMessages.run()
+    );
+
+    notificationTimer.start();
+
+    dialog.addWindowListener(
+            new java.awt.event.WindowAdapter() {
+
+                @Override
+                public void windowClosed(
+                        java.awt.event.WindowEvent e) {
+
+                    notificationTimer.stop();
+                }
+            }
+    );
+
+    dialog.setContentPane(root);
+    dialog.setVisible(true);
+}
+
 }
