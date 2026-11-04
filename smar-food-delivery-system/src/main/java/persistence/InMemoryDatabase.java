@@ -65,31 +65,31 @@ public class InMemoryDatabase {
         users.add(new User(1, "Test User", "test@example.com", "test_hash", "Customer"));
         users.add(new User(2, "Test Manager", "manager@foodly.com", "123456", "Manager"));
     }
-
+    
     private void loadDrivers() {
         drivers.add(new Driver(
             1, "Driver One", 2.0, 30.0,
-            DriverStatus.AVAILABLE
+            DriverStatus.AVAILABLE, 25.0
         ));
 
         drivers.add(new Driver(
             2, "Driver Two", 3.0, 29.0,
-            DriverStatus.AVAILABLE
+            DriverStatus.AVAILABLE, 50.0
         ));
 
         drivers.add(new Driver(
             3, "Driver Three", 22.0, 25.0,
-            DriverStatus.AVAILABLE
+            DriverStatus.AVAILABLE, 35.0
         ));
 
         drivers.add(new Driver(
             4, "Driver Four", 25.0, 2.0,
-            DriverStatus.AVAILABLE
+            DriverStatus.AVAILABLE, 45.0
         ));
 
         drivers.add(new Driver(
             5, "Driver Five", 26.0, 48.0,
-            DriverStatus.BUSY
+            DriverStatus.BUSY, 30.0
         ));
     }
     
