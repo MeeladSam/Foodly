@@ -46,6 +46,8 @@ public class Sprint3TrackingDialog extends JDialog {
 
     private JLabel orderTitle;
     private JLabel statusLabel;
+    private JLabel billLabel;
+    private JLabel paymentLabel;
     private JLabel progressLabel;
     private JLabel driverName;
     private JLabel driverDetails;
@@ -164,9 +166,16 @@ public class Sprint3TrackingDialog extends JDialog {
                 FoodlyUI.ORANGE
         );
 
+        billLabel = FoodlyUI.label(" ", 13, false, FoodlyUI.MUTED);
+        paymentLabel = FoodlyUI.label(" ", 13, false, FoodlyUI.MUTED);
+
         orderInfo.add(orderTitle);
         orderInfo.add(Box.createVerticalStrut(9));
         orderInfo.add(statusLabel);
+        orderInfo.add(Box.createVerticalStrut(7));
+        orderInfo.add(billLabel);
+        orderInfo.add(Box.createVerticalStrut(4));
+        orderInfo.add(paymentLabel);
 
         overview.add(orderInfo, BorderLayout.WEST);
 
@@ -381,6 +390,8 @@ public class Sprint3TrackingDialog extends JDialog {
         String assignedDriverName = null;
         String assignedDriverStatus = null;
         String restaurantName;
+        String billText;
+        String paymentText;
 
         synchronized (database) {
 
@@ -394,6 +405,16 @@ public class Sprint3TrackingDialog extends JDialog {
             }
 
             status = order.getStatus();
+
+            billText = "Food " + CheckoutDialog.money(order.getSubtotal())
+                    + "   •   Delivery " + CheckoutDialog.money(order.getDeliveryFee())
+                    + (order.getDiscount() > 0
+                            ? "   •   Discount −" + CheckoutDialog.money(order.getDiscount())
+                            : "")
+                    + "   •   Total " + CheckoutDialog.money(order.getTotal())
+                    + (order.isExpress() ? "   •   Express" : "");
+
+            paymentText = CheckoutDialog.paymentText(orderService.getPayment(orderId));
 
             assignedDriverId =
                     order.getAssignedDriverId();
@@ -431,6 +452,9 @@ public class Sprint3TrackingDialog extends JDialog {
         statusLabel.setText(
                 "Current status: " + readable(status)
         );
+
+        billLabel.setText(billText);
+        paymentLabel.setText(paymentText);
 
         cancelButton.setVisible(
                 status == OrderStatus.PENDING

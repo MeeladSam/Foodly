@@ -4,7 +4,6 @@ package service;
 import domain.Order;
 import domain.OrderStatus;
 import persistence.InMemoryDatabase;
-import strategy.NearestDriverStrategy;
 
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -106,7 +105,7 @@ public class OrderSimulationService {
                 try {
                     driverService.assignBestDriver(
                             order.getId(),
-                            new NearestDriverStrategy()
+                            DriverAssignmentService.strategyFor(order)
                     );
 
                 } catch (InvalidOrderException e) {

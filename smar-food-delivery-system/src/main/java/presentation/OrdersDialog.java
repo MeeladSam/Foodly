@@ -286,6 +286,20 @@ public class OrdersDialog extends JDialog {
         page.add(Box.createVerticalStrut(12));
 
         page.add(left(FoodlyUI.label(
+                "Subtotal: " + CheckoutDialog.money(order.getSubtotal())
+                        + "   •   Delivery fee: " + CheckoutDialog.money(order.getDeliveryFee())
+                        + (order.getDiscount() > 0
+                                ? "   •   Discount: −" + CheckoutDialog.money(order.getDiscount())
+                                : "")
+                        + (order.isExpress() ? "   •   Express" : ""),
+                14,
+                false,
+                FoodlyUI.MUTED
+        )));
+
+        page.add(Box.createVerticalStrut(6));
+
+        page.add(left(FoodlyUI.label(
                 "Total: " +
                         CheckoutDialog.money(order.getTotal()),
                 21,
@@ -298,6 +312,15 @@ public class OrdersDialog extends JDialog {
         page.add(left(FoodlyUI.label(
                 "Delivery address: " +
                         order.getDeliveryAddress(),
+                14,
+                false,
+                FoodlyUI.MUTED
+        )));
+
+        page.add(Box.createVerticalStrut(6));
+
+        page.add(left(FoodlyUI.label(
+                CheckoutDialog.paymentText(orderService.getPayment(order.getId())),
                 14,
                 false,
                 FoodlyUI.MUTED

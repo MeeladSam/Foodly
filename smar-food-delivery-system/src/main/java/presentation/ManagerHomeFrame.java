@@ -75,12 +75,21 @@ public class ManagerHomeFrame extends JFrame {
         dashboardTitle.setForeground(DARK_GREEN);
 
         JLabel dashboardInfo = new JLabel(
-            "Restaurant and order management will appear here."
+            "Update order statuses, see prices, drivers and payments."
         );
         dashboardInfo.setForeground(Color.GRAY);
 
         dashboardCard.add(dashboardTitle, BorderLayout.NORTH);
         dashboardCard.add(dashboardInfo, BorderLayout.CENTER);
+
+        FoodlyUI.Button ordersButton = new FoodlyUI.Button(
+                "Manage orders", FoodlyUI.ORANGE, FoodlyUI.WHITE);
+        ordersButton.addActionListener(e -> new ManagerOrdersDialog(this).setVisible(true));
+
+        JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        buttonRow.setOpaque(false);
+        buttonRow.add(ordersButton);
+        dashboardCard.add(buttonRow, BorderLayout.SOUTH);
 
         content.add(welcome);
         content.add(Box.createVerticalStrut(10));
