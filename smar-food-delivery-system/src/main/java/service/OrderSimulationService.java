@@ -21,62 +21,83 @@ public class OrderSimulationService {
     private final InMemoryDatabase database;
     private final DriverAssignmentService driverService;
 
-    private final long confirmationDelay;
     private final long stepDelay;
     private final TimeUnit timeUnit;
 
-    // Normal application: 30 seconds, then 10 seconds per step
+    // Normal application: 10 seconds between stages.
     public OrderSimulationService(InMemoryDatabase database) {
-        this(database, 30, 10, TimeUnit.SECONDS);
+        this(database, 10, TimeUnit.SECONDS);
     }
 
-    // Configurable timing for tests
+    // Configurable timing for tests.
     public OrderSimulationService(
             InMemoryDatabase database,
-            long confirmationDelay,
             long stepDelay,
             TimeUnit timeUnit) {
 
-        if (database == null || timeUnit == null
-                || confirmationDelay <= 0 || stepDelay <= 0) {
+        if (database == null || timeUnit == null || stepDelay <= 0) {
             throw new IllegalArgumentException(
                     "Invalid simulation configuration.");
         }
 
         this.database = database;
         this.driverService = new DriverAssignmentService(database);
-        this.confirmationDelay = confirmationDelay;
         this.stepDelay = stepDelay;
         this.timeUnit = timeUnit;
     }
 
+    // Called after manager confirms and selects SIMULATED.
     public void start(Order order) {
-        scheduleTransition(
-                order,
-                OrderStatus.PENDING,
-                OrderStatus.CONFIRMED,
-                confirmationDelay
-        );
 
+        if (order == null ||
+                order.getStatus() != OrderStatus.CONFIRMED) {
+            throw new IllegalArgumentException(
+                    "Simulation requires a confirmed order.");
+        }
+
+        // CONFIRMED -> PREPARING after 10 seconds.
         scheduleTransition(
                 order,
                 OrderStatus.CONFIRMED,
                 OrderStatus.PREPARING,
-                confirmationDelay + stepDelay
+                stepDelay
         );
 
+        // PREPARING -> READY after 20 seconds.
         scheduleTransition(
                 order,
                 OrderStatus.PREPARING,
                 OrderStatus.READY,
-                confirmationDelay + 2 * stepDelay
+                2 * stepDelay
         );
+
+        // Start driver assignment after 30 seconds.
+        scheduler.schedule(
+                () -> attemptDelivery(order),
+                3 * stepDelay,
+                timeUnit
+        );
+    }
+
+    // Called when a MANUAL order reaches READY.
+    public void startDeliveryAfterReady(Order order) {
+
+        if (order == null ||
+                order.getStatus() != OrderStatus.READY) {
+            throw new IllegalArgumentException(
+                    "Delivery requires a ready order.");
+        }
 
         scheduler.schedule(
                 () -> attemptDelivery(order),
-                confirmationDelay + 3 * stepDelay,
+                stepDelay,
                 timeUnit
         );
+    }
+
+    // Used to enforce the same delay in Manual Mode.
+    public long getStepDelayNanos() {
+        return timeUnit.toNanos(stepDelay);
     }
 
     private void scheduleTransition(
@@ -95,6 +116,7 @@ public class OrderSimulationService {
     }
 
     private void attemptDelivery(Order order) {
+
         synchronized (database) {
 
             if (order.getStatus() != OrderStatus.READY) {
@@ -112,28 +134,32 @@ public class OrderSimulationService {
 
                     if (!"No eligible drivers available."
                             .equals(e.getMessage())) {
+
                         throw new IllegalStateException(
                                 "Driver assignment failed for order #"
-                                        + order.getId(),
-                                e
-                        );
+                                        + order.getId(), e);
                     }
 
+                    // Retry after 10 seconds if no driver is available.
                     scheduler.schedule(
                             () -> attemptDelivery(order),
                             stepDelay,
                             timeUnit
                     );
+
                     return;
                 }
             }
 
+            // Driver assigned successfully.
             order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
 
+            // Complete delivery automatically.
             scheduler.schedule(() -> {
                 synchronized (database) {
                     if (order.getStatus()
                             == OrderStatus.OUT_FOR_DELIVERY) {
+
                         order.setStatus(OrderStatus.DELIVERED);
                     }
                 }
