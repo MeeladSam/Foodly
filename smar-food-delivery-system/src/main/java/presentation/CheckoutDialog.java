@@ -3,6 +3,7 @@ package presentation;
 import domain.Cart;
 import domain.MenuItem;
 import domain.Order;
+import domain.PriceQuote;
 import domain.OrderItem;
 import domain.Restaurant;
 import domain.User;
@@ -37,6 +38,9 @@ public class CheckoutDialog extends JDialog {
     private final JPanel body;
     private JComboBox<String> city;
     private FoodlyUI.SearchField street;
+    private JLabel deliveryLabel;
+    private JLabel totalLabel;
+    private FoodlyUI.Button place;
 
     public CheckoutDialog(Window parent, User customer, Restaurant restaurant,
                           Cart cart, Runnable onCartChanged) {
@@ -121,14 +125,11 @@ public class CheckoutDialog extends JDialog {
         page.add(createDeliveryForm());
         page.add(Box.createVerticalStrut(22));
 
-        FoodlyUI.Button place = new FoodlyUI.Button(
-                String.format(Locale.US, "Place order  •  %.2f NIS", cart.getSubtotal()),
-                FoodlyUI.ORANGE,
-                FoodlyUI.WHITE);
-
+        place = new FoodlyUI.Button("Place order", FoodlyUI.ORANGE, FoodlyUI.WHITE);
         place.addActionListener(e -> placeOrder());
         page.add(left(place));
 
+        updateTotals();
         displayPage(page);
     }
 
@@ -178,6 +179,12 @@ public class CheckoutDialog extends JDialog {
         summary.add(FoodlyUI.label("Subtotal:  " + money(cart.getSubtotal()),
                 18, true, FoodlyUI.TEXT));
         summary.add(Box.createVerticalStrut(6));
+        deliveryLabel = FoodlyUI.label("", 15, false, FoodlyUI.TEXT);
+        summary.add(deliveryLabel);
+        summary.add(Box.createVerticalStrut(6));
+        totalLabel = FoodlyUI.label("", 20, true, FoodlyUI.ORANGE);
+        summary.add(totalLabel);
+        summary.add(Box.createVerticalStrut(8));
         summary.add(FoodlyUI.label(String.format(Locale.US,
                 "Minimum order %s  •  Delivers within %.1f km of %s",
                 money(restaurant.getMinOrderValue()),
@@ -200,6 +207,7 @@ public class CheckoutDialog extends JDialog {
         city.setSelectedItem(restaurant.getAddress());
         city.setMaximumSize(new Dimension(260, 38));
         city.setAlignmentX(Component.LEFT_ALIGNMENT);
+        city.addActionListener(e -> updateTotals());
         form.add(city);
         form.add(Box.createVerticalStrut(10));
 
@@ -214,6 +222,23 @@ public class CheckoutDialog extends JDialog {
         form.add(field);
 
         return form;
+    }
+
+    private void updateTotals() {
+        double[] location = CITIES.get((String) city.getSelectedItem());
+
+        try {
+            PriceQuote quote = orderService.quote(restaurant.getId(),
+                    location[0], location[1], cart.getSubtotal());
+
+            deliveryLabel.setText(String.format(Locale.US, "Delivery fee (%.1f km):  %s",
+                    quote.getDistanceKm(), money(quote.getDeliveryFee())));
+            totalLabel.setText("Total:  " + money(quote.getTotal()));
+            place.setText("Place order  •  " + money(quote.getTotal()));
+
+        } catch (InvalidOrderException ex) {
+            deliveryLabel.setText(ex.getMessage());
+        }
     }
 
     private void cartChanged() {
@@ -264,6 +289,10 @@ public class CheckoutDialog extends JDialog {
         }
 
         page.add(Box.createVerticalStrut(8));
+        page.add(left(FoodlyUI.label("Subtotal:  " + money(order.getSubtotal())
+                + "   •   Delivery fee:  " + money(order.getDeliveryFee()),
+                14, false, FoodlyUI.MUTED)));
+        page.add(Box.createVerticalStrut(6));
         page.add(left(FoodlyUI.label("Total:  " + money(order.getTotal()),
                 20, true, FoodlyUI.ORANGE)));
         page.add(Box.createVerticalStrut(6));

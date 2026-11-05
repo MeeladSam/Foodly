@@ -1,10 +1,10 @@
-
 package service;
 
 import domain.MenuItem;
 import domain.Order;
 import domain.OrderItem;
 import domain.OrderStatus;
+import domain.PriceQuote;
 import domain.Restaurant;
 
 import java.util.ArrayList;
@@ -28,40 +28,41 @@ public class OrderService {
 
     private final DeliveryPolicy deliveryPolicy = new DeliveryPolicy();
     private final NotificationService notificationService;
+    private final PricingService pricingService;
 
     private final OrderSimulationService simulationService;
 
+    public OrderService() {
+        this(InMemoryDatabase.getShared());
+    }
 
-public OrderService() {
-    this(InMemoryDatabase.getShared());
-}
+    public OrderService(InMemoryDatabase database) {
+        this(database, new PricingService());
+    }
 
-public OrderService(InMemoryDatabase database) {
-    this(database, 30, 10, TimeUnit.SECONDS);
-}
+    public OrderService(InMemoryDatabase database, PricingService pricingService) {
+        this(database, pricingService, 30, 10, TimeUnit.SECONDS);
+    }
 
-public OrderService(
-        InMemoryDatabase database,
-        long confirmationDelay,
-        long stepDelay,
-        TimeUnit timeUnit) {
+    public OrderService(InMemoryDatabase database, long confirmationDelay,
+                        long stepDelay, TimeUnit timeUnit) {
+        this(database, new PricingService(), confirmationDelay, stepDelay, timeUnit);
+    }
 
-    this.database = database;
-    this.orderRepository = new OrderRepository(database);
-    this.menuItemRepository = new MenuItemRepository(database);
-    this.restaurantRepository = new RestaurantRepository(database);
+    public OrderService(InMemoryDatabase database, PricingService pricingService,
+                        long confirmationDelay, long stepDelay, TimeUnit timeUnit) {
 
-    this.notificationService =
-            NotificationService.forDatabase(database);
+        this.database = database;
+        this.pricingService = pricingService;
+        this.orderRepository = new OrderRepository(database);
+        this.menuItemRepository = new MenuItemRepository(database);
+        this.restaurantRepository = new RestaurantRepository(database);
 
-    this.simulationService = new OrderSimulationService(
-            database,
-            confirmationDelay,
-            stepDelay,
-            timeUnit
-    );
-}
+        this.notificationService = NotificationService.forDatabase(database);
 
+        this.simulationService = new OrderSimulationService(
+                database, confirmationDelay, stepDelay, timeUnit);
+    }
 
     public Order placeOrder(
             int customerId,
@@ -120,6 +121,10 @@ public OrderService(
                 order.getSubtotal()
         );
 
+        PriceQuote quote = pricingService.quote(
+                restaurant, deliveryX, deliveryY, order.getSubtotal());
+        order.setDeliveryFee(quote.getDeliveryFee());
+
         Order savedOrder = orderRepository.save(order);
 
         // Customer notifications
@@ -136,6 +141,18 @@ public OrderService(
         simulationService.start(savedOrder);
 
         return savedOrder;
+    }
+
+    public PriceQuote quote(int restaurantId, double deliveryX, double deliveryY,
+                            double subtotal) throws InvalidOrderException {
+
+        Restaurant restaurant = restaurantRepository.findById(restaurantId);
+
+        if (restaurant == null) {
+            throw new InvalidOrderException("Restaurant not found.");
+        }
+
+        return pricingService.quote(restaurant, deliveryX, deliveryY, subtotal);
     }
 
     public Order findOrder(int orderId) {
