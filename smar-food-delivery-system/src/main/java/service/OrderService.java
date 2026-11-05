@@ -4,6 +4,8 @@ import domain.MenuItem;
 import domain.Order;
 import domain.OrderItem;
 import domain.OrderStatus;
+import domain.Payment;
+import domain.PaymentMethod;
 import domain.PriceQuote;
 import domain.Restaurant;
 
@@ -29,6 +31,7 @@ public class OrderService {
     private final DeliveryPolicy deliveryPolicy = new DeliveryPolicy();
     private final NotificationService notificationService;
     private final PricingService pricingService;
+    private final PaymentService paymentService;
 
     private final OrderSimulationService simulationService;
 
@@ -41,19 +44,27 @@ public class OrderService {
     }
 
     public OrderService(InMemoryDatabase database, PricingService pricingService) {
-        this(database, pricingService, 30, 10, TimeUnit.SECONDS);
+        this(database, pricingService, new CashPaymentService(database));
+    }
+
+    public OrderService(InMemoryDatabase database, PricingService pricingService,
+                        PaymentService paymentService) {
+        this(database, pricingService, paymentService, 30, 10, TimeUnit.SECONDS);
     }
 
     public OrderService(InMemoryDatabase database, long confirmationDelay,
                         long stepDelay, TimeUnit timeUnit) {
-        this(database, new PricingService(), confirmationDelay, stepDelay, timeUnit);
+        this(database, new PricingService(), new CashPaymentService(database),
+                confirmationDelay, stepDelay, timeUnit);
     }
 
     public OrderService(InMemoryDatabase database, PricingService pricingService,
-                        long confirmationDelay, long stepDelay, TimeUnit timeUnit) {
+                        PaymentService paymentService, long confirmationDelay,
+                        long stepDelay, TimeUnit timeUnit) {
 
         this.database = database;
         this.pricingService = pricingService;
+        this.paymentService = paymentService;
         this.orderRepository = new OrderRepository(database);
         this.menuItemRepository = new MenuItemRepository(database);
         this.restaurantRepository = new RestaurantRepository(database);
@@ -86,6 +97,40 @@ public class OrderService {
             Map<Integer, Integer> quantities,
             boolean express,
             String promoCode)
+            throws InvalidOrderException {
+
+        return createOrder(customerId, restaurantId, deliveryAddress, deliveryX, deliveryY,
+                quantities, express, promoCode, PaymentMethod.CASH, null);
+    }
+
+    public Order placeOrder(
+            int customerId,
+            int restaurantId,
+            String deliveryAddress,
+            double deliveryX,
+            double deliveryY,
+            Map<Integer, Integer> quantities,
+            boolean express,
+            String promoCode,
+            PaymentMethod paymentMethod,
+            double cashGiven)
+            throws InvalidOrderException {
+
+        return createOrder(customerId, restaurantId, deliveryAddress, deliveryX, deliveryY,
+                quantities, express, promoCode, paymentMethod, cashGiven);
+    }
+
+    private Order createOrder(
+            int customerId,
+            int restaurantId,
+            String deliveryAddress,
+            double deliveryX,
+            double deliveryY,
+            Map<Integer, Integer> quantities,
+            boolean express,
+            String promoCode,
+            PaymentMethod paymentMethod,
+            Double cashGiven)
             throws InvalidOrderException {
 
         Restaurant restaurant =
@@ -139,7 +184,17 @@ public class OrderService {
         order.applyPricing(pricingService.quote(restaurant, deliveryX, deliveryY,
                 order.getSubtotal(), express, promoCode));
 
-        Order savedOrder = orderRepository.save(order);
+        double cash = cashGiven == null ? order.getTotal() : cashGiven;
+        paymentService.validate(order, paymentMethod, cash);
+
+        Order savedOrder;
+
+        synchronized (database) {
+            savedOrder = orderRepository.save(order);
+            paymentService.processPayment(savedOrder, paymentMethod, cash);
+        }
+
+        savedOrder.addStatusObserver(new PaymentLifecycleObserver(paymentService));
 
         // Customer notifications
         savedOrder.addStatusObserver(notificationService);
@@ -174,6 +229,10 @@ public class OrderService {
 
         return pricingService.quote(restaurant, deliveryX, deliveryY, subtotal,
                 express, promoCode);
+    }
+
+    public Payment getPayment(int orderId) {
+        return paymentService.findPayment(orderId);
     }
 
     public Order findOrder(int orderId) {

@@ -5,6 +5,7 @@ import domain.DriverStatus;
 
 import domain.MenuItem;
 import domain.Order;
+import domain.Payment;
 import domain.Restaurant;
 import domain.User;
 import java.util.ArrayList;
@@ -23,7 +24,9 @@ public class InMemoryDatabase {
     private final List<MenuItem> menuItems = new ArrayList<>();
     private final List<Order> orders = new ArrayList<>();
     private final List<Driver> drivers = new ArrayList<>();
+    private final List<Payment> payments = new ArrayList<>();
     private int nextOrderId = 1;
+    private int nextPaymentId = 1;
 
     public InMemoryDatabase() {
         loadUsers();
@@ -57,6 +60,14 @@ public class InMemoryDatabase {
         return nextOrderId++;
     }
     
+    List<Payment> getPayments() {
+        return payments;
+    }
+
+    int nextPaymentId() {
+        return nextPaymentId++;
+    }
+
     List<Driver> getDrivers() {
         return drivers;
     }

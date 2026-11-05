@@ -317,6 +317,15 @@ public class OrdersDialog extends JDialog {
                 FoodlyUI.MUTED
         )));
 
+        page.add(Box.createVerticalStrut(6));
+
+        page.add(left(FoodlyUI.label(
+                CheckoutDialog.paymentText(orderService.getPayment(order.getId())),
+                14,
+                false,
+                FoodlyUI.MUTED
+        )));
+
         page.add(Box.createVerticalStrut(28));
 
         JPanel buttons = new JPanel(
