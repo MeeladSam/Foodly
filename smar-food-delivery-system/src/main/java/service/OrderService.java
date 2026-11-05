@@ -243,6 +243,39 @@ public class OrderService {
         return orderRepository.findByCustomerId(customerId);
     }
 
+    public List<Order> getAllOrders() {
+        return orderRepository.findAll();
+    }
+
+    public Order updateStatus(int orderId, OrderStatus newStatus) throws InvalidOrderException {
+        synchronized (database) {
+            Order order = orderRepository.findById(orderId);
+
+            if (order == null) {
+                throw new InvalidOrderException("Order not found.");
+            }
+
+            if (newStatus == null) {
+                throw new InvalidOrderException("Choose a status.");
+            }
+
+            if (order.getStatus() == OrderStatus.READY
+                    && newStatus == OrderStatus.OUT_FOR_DELIVERY
+                    && order.getAssignedDriverId() == null) {
+                new DriverAssignmentService(database).assignBestDriver(
+                        orderId, DriverAssignmentService.strategyFor(order));
+            }
+
+            try {
+                order.setStatus(newStatus);
+            } catch (IllegalStateException ex) {
+                throw new InvalidOrderException(ex.getMessage());
+            }
+
+            return order;
+        }
+    }
+
     public Order cancelOrder(int orderId)
             throws InvalidOrderException {
 

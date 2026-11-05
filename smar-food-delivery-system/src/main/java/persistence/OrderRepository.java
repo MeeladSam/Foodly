@@ -18,6 +18,10 @@ public class OrderRepository {
         return order;
     }
 
+    public List<Order> findAll() {
+        return new ArrayList<>(database.getOrders());
+    }
+
     public Order findById(int id) {
         for (Order order : database.getOrders()) {
             if (order.getId() == id) {
