@@ -16,7 +16,8 @@ public class Order {
     private final double deliveryY;
     private final List<OrderItem> items;
     private final List<DriverAssignmentObserver> driverObservers = new ArrayList<>();
-
+    private OrderProcessingMode processingMode = OrderProcessingMode.UNDECIDED;
+    private long lastStatusChangeTime = System.nanoTime();
     private volatile OrderStatus status;
     private Integer assignedDriverId;
     private double deliveryFee;
@@ -105,6 +106,7 @@ public class Order {
 
         OrderStatus oldStatus = this.status;
         this.status = newStatus;
+        this.lastStatusChangeTime = System.nanoTime();
 
         for (OrderStatusObserver observer : List.copyOf(observers)) {
             observer.onStatusChanged(this, oldStatus, newStatus);
@@ -233,5 +235,34 @@ public class Order {
 
         driverObservers.remove(observer);
     }
+    
+
+public synchronized OrderProcessingMode getProcessingMode() {
+    return processingMode;
+}
+
+public synchronized void setProcessingMode(OrderProcessingMode mode) {
+    Objects.requireNonNull(mode, "Processing mode cannot be null");
+
+    if (processingMode != OrderProcessingMode.UNDECIDED) {
+        throw new IllegalStateException("Processing mode already selected.");
+    }
+
+    if (status != OrderStatus.PENDING) {
+        throw new IllegalStateException("Mode can only be selected for pending orders.");
+    }
+
+    if (mode == OrderProcessingMode.UNDECIDED) {
+        throw new IllegalArgumentException("Choose Manual or Simulated.");
+    }
+
+    processingMode = mode;
+}
+
+public synchronized long getLastStatusChangeTime() {
+    return lastStatusChangeTime;
+}
+
+    
     
 }

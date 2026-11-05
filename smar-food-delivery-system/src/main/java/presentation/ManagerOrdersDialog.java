@@ -2,6 +2,7 @@ package presentation;
 
 import domain.Order;
 import domain.OrderItem;
+import domain.OrderProcessingMode;
 import domain.OrderStatus;
 import domain.Payment;
 import domain.Restaurant;
@@ -15,8 +16,11 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 public class ManagerOrdersDialog extends JDialog {
+
+    private static final long MANUAL_STAGE_DELAY_NANOS = TimeUnit.SECONDS.toNanos(10);
 
     private final OrderService orderService = new OrderService();
     private final RestaurantService restaurantService = new RestaurantService();
@@ -52,7 +56,9 @@ public class ManagerOrdersDialog extends JDialog {
 
     @Override
     public void dispose() {
-        refreshTimer.stop();
+        if (refreshTimer != null) {
+            refreshTimer.stop();
+        }
         super.dispose();
     }
 
@@ -72,20 +78,49 @@ public class ManagerOrdersDialog extends JDialog {
         return header;
     }
 
+    private static boolean hasManualNextStep(Order order) {
+        if (order.getProcessingMode() != OrderProcessingMode.MANUAL) {
+            return false;
+        }
+        return order.getStatus() == OrderStatus.CONFIRMED
+                || order.getStatus() == OrderStatus.PREPARING;
+    }
+
+    private static long remainingManualNanos(Order order) {
+        long elapsed = System.nanoTime() - order.getLastStatusChangeTime();
+        return Math.max(0L, MANUAL_STAGE_DELAY_NANOS - elapsed);
+    }
+
+    private static long remainingSeconds(long nanos) {
+        return TimeUnit.NANOSECONDS.toSeconds(nanos + TimeUnit.SECONDS.toNanos(1) - 1);
+    }
+
     private String snapshot() {
-        StringBuilder text = new StringBuilder();
+        StringBuilder result = new StringBuilder();
 
         for (Order order : orderService.getAllOrders()) {
             Payment payment = orderService.getPayment(order.getId());
-            text.append(order.getId()).append(order.getStatus())
-                    .append(order.getAssignedDriverId())
-                    .append(payment == null ? "" : payment.getStatus()).append('|');
+            result.append(order.getId()).append(':')
+                    .append(order.getStatus()).append(':')
+                    .append(order.getProcessingMode()).append(':')
+                    .append(order.getAssignedDriverId()).append(':')
+                    .append(payment == null ? "" : payment.getStatus());
+
+            if (hasManualNextStep(order)) {
+                result.append(':').append(remainingSeconds(remainingManualNanos(order)));
+            }
+            result.append('|');
         }
 
-        return text.toString();
+        return result.toString();
     }
 
     private void showOrders() {
+        int previousScroll = 0;
+        if (body.getComponentCount() > 0 && body.getComponent(0) instanceof JScrollPane oldScroll) {
+            previousScroll = oldScroll.getVerticalScrollBar().getValue();
+        }
+
         lastSnapshot = snapshot();
 
         JPanel page = FoodlyUI.vertical();
@@ -94,8 +129,8 @@ public class ManagerOrdersDialog extends JDialog {
         page.add(left(FoodlyUI.label("All orders", 28, true, FoodlyUI.TEXT)));
         page.add(Box.createVerticalStrut(6));
         page.add(left(FoodlyUI.label(
-                "Pending → Confirmed → Preparing → Ready → Out for delivery → Delivered."
-                        + "  Delivered and cancelled orders are locked.",
+                "Manager confirms each order and chooses Manual or Simulated. "
+                        + "The system handles delivery after READY.",
                 13, false, FoodlyUI.MUTED)));
         page.add(Box.createVerticalStrut(18));
 
@@ -118,6 +153,10 @@ public class ManagerOrdersDialog extends JDialog {
         body.add(scroll, BorderLayout.CENTER);
         body.revalidate();
         body.repaint();
+
+        final int restorePosition = previousScroll;
+        SwingUtilities.invokeLater(() ->
+                scroll.getVerticalScrollBar().setValue(restorePosition));
     }
 
     private JPanel createOrderCard(Order order) {
@@ -125,7 +164,7 @@ public class ManagerOrdersDialog extends JDialog {
         card.setLayout(new BorderLayout(16, 0));
         card.setBorder(new EmptyBorder(16, 20, 16, 20));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 160));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 170));
 
         Restaurant restaurant = restaurantService.getRestaurant(order.getRestaurantId());
         String restaurantName = restaurant == null ? "" : restaurant.getName();
@@ -149,6 +188,9 @@ public class ManagerOrdersDialog extends JDialog {
                         ? "No driver yet"
                         : "Driver #" + order.getAssignedDriverId()),
                 12, false, FoodlyUI.MUTED));
+        text.add(Box.createVerticalStrut(5));
+        text.add(FoodlyUI.label("Processing: " + order.getProcessingMode(),
+                12, false, FoodlyUI.MUTED));
         card.add(text, BorderLayout.CENTER);
 
         JPanel side = FoodlyUI.vertical();
@@ -165,22 +207,72 @@ public class ManagerOrdersDialog extends JDialog {
 
         if (order.isFinished()) {
             controls.add(FoodlyUI.label("Locked", 13, true, FoodlyUI.MUTED));
-        } else {
-            JComboBox<OrderStatus> status = new JComboBox<>(OrderStatus.values());
-            status.setFont(FoodlyUI.font(13, false));
-            status.setSelectedItem(nextStatus(order.getStatus()));
-            controls.add(status);
 
-            FoodlyUI.Button update = new FoodlyUI.Button("Update", FoodlyUI.ORANGE, FoodlyUI.WHITE);
-            update.addActionListener(e ->
-                    updateStatus(order, (OrderStatus) status.getSelectedItem()));
-            controls.add(update);
+        } else if (order.getStatus() == OrderStatus.PENDING) {
+            FoodlyUI.Button confirm = new FoodlyUI.Button(
+                    "Confirm", FoodlyUI.ORANGE, FoodlyUI.WHITE);
+            confirm.addActionListener(e -> confirmOrder(order));
+            controls.add(confirm);
+
+        } else if (hasManualNextStep(order)) {
+            OrderStatus next = order.getStatus() == OrderStatus.CONFIRMED
+                    ? OrderStatus.PREPARING : OrderStatus.READY;
+
+            long remaining = remainingManualNanos(order);
+            boolean ready = remaining == 0;
+
+            FoodlyUI.Button done = new FoodlyUI.Button(
+                    ready ? "Done → " + next.name()
+                            : "Wait " + remainingSeconds(remaining) + "s",
+                    FoodlyUI.ORANGE, FoodlyUI.WHITE);
+            done.setEnabled(ready);
+            done.addActionListener(e -> updateStatus(order, next));
+            controls.add(done);
+
+        } else {
+            String message;
+            if (order.getStatus() == OrderStatus.READY) {
+                message = "Waiting for driver";
+            } else if (order.getStatus() == OrderStatus.OUT_FOR_DELIVERY) {
+                message = "Out for delivery";
+            } else {
+                message = "Automatic processing";
+            }
+            controls.add(FoodlyUI.label(message, 13, true, FoodlyUI.MUTED));
         }
 
         side.add(controls);
         card.add(side, BorderLayout.EAST);
-
         return card;
+    }
+
+    private void confirmOrder(Order order) {
+        Object[] options = {"Manual", "Simulated", "Cancel"};
+        int choice = JOptionPane.showOptionDialog(
+                this,
+                "Choose how to process Order #" + order.getId(),
+                "Confirm Order",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                options,
+                options[0]);
+
+        if (choice != 0 && choice != 1) {
+            return;
+        }
+
+        OrderProcessingMode mode = choice == 0
+                ? OrderProcessingMode.MANUAL
+                : OrderProcessingMode.SIMULATED;
+
+        try {
+            orderService.selectProcessingMode(order.getId(), mode);
+        } catch (InvalidOrderException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Confirmation failed", JOptionPane.WARNING_MESSAGE);
+        }
+        showOrders();
     }
 
     private void updateStatus(Order order, OrderStatus newStatus) {
@@ -190,29 +282,17 @@ public class ManagerOrdersDialog extends JDialog {
             JOptionPane.showMessageDialog(this, ex.getMessage(),
                     "Status not updated", JOptionPane.WARNING_MESSAGE);
         }
-
         showOrders();
-    }
-
-    private static OrderStatus nextStatus(OrderStatus current) {
-        OrderStatus[] statuses = OrderStatus.values();
-        int next = current.ordinal() + 1;
-
-        return next < statuses.length && statuses[next] != OrderStatus.CANCELLED
-                ? statuses[next]
-                : current;
     }
 
     private static String describeItems(Order order) {
         StringBuilder text = new StringBuilder();
-
         for (OrderItem item : order.getItems()) {
             if (text.length() > 0) {
                 text.append(",  ");
             }
             text.append(item.getQuantity()).append(" × ").append(item.getName());
         }
-
         return text.toString();
     }
 
