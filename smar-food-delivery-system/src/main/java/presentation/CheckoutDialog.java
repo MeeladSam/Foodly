@@ -9,6 +9,7 @@ import domain.Restaurant;
 import domain.User;
 import service.InvalidOrderException;
 import service.OrderService;
+import strategy.ExpressPricing;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -40,6 +41,11 @@ public class CheckoutDialog extends JDialog {
     private FoodlyUI.SearchField street;
     private JLabel deliveryLabel;
     private JLabel totalLabel;
+    private JLabel discountLabel;
+    private JLabel pricingLabel;
+    private JLabel promoMessage;
+    private boolean express;
+    private String appliedPromo;
     private FoodlyUI.Button place;
 
     public CheckoutDialog(Window parent, User customer, Restaurant restaurant,
@@ -124,6 +130,8 @@ public class CheckoutDialog extends JDialog {
         page.add(Box.createVerticalStrut(22));
         page.add(createDeliveryForm());
         page.add(Box.createVerticalStrut(22));
+        page.add(createOptions());
+        page.add(Box.createVerticalStrut(22));
 
         place = new FoodlyUI.Button("Place order", FoodlyUI.ORANGE, FoodlyUI.WHITE);
         place.addActionListener(e -> placeOrder());
@@ -181,6 +189,12 @@ public class CheckoutDialog extends JDialog {
         summary.add(Box.createVerticalStrut(6));
         deliveryLabel = FoodlyUI.label("", 15, false, FoodlyUI.TEXT);
         summary.add(deliveryLabel);
+        summary.add(Box.createVerticalStrut(4));
+        pricingLabel = FoodlyUI.label("", 12, false, FoodlyUI.MUTED);
+        summary.add(pricingLabel);
+        summary.add(Box.createVerticalStrut(6));
+        discountLabel = FoodlyUI.label("", 15, false, FoodlyUI.GREEN);
+        summary.add(discountLabel);
         summary.add(Box.createVerticalStrut(6));
         totalLabel = FoodlyUI.label("", 20, true, FoodlyUI.ORANGE);
         summary.add(totalLabel);
@@ -224,15 +238,89 @@ public class CheckoutDialog extends JDialog {
         return form;
     }
 
+    private JPanel createOptions() {
+        JPanel options = FoodlyUI.vertical();
+        options.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        options.add(FoodlyUI.label("Delivery options", 20, true, FoodlyUI.TEXT));
+        options.add(Box.createVerticalStrut(10));
+
+        JCheckBox expressBox = new JCheckBox(String.format(Locale.US,
+                "Express delivery  (+%.2f NIS, fastest driver)", ExpressPricing.EXTRA_FEE));
+        expressBox.setFont(FoodlyUI.font(15, false));
+        expressBox.setOpaque(false);
+        expressBox.setSelected(express);
+        expressBox.setAlignmentX(Component.LEFT_ALIGNMENT);
+        expressBox.addActionListener(e -> {
+            express = expressBox.isSelected();
+            updateTotals();
+        });
+        options.add(expressBox);
+        options.add(Box.createVerticalStrut(14));
+
+        FoodlyUI.Surface field = new FoodlyUI.Surface(FoodlyUI.WHITE, 16, true);
+        field.setLayout(new BorderLayout());
+        field.setBorder(new EmptyBorder(10, 14, 10, 14));
+        field.setPreferredSize(new Dimension(220, 46));
+
+        FoodlyUI.SearchField promo = new FoodlyUI.SearchField("Promo code");
+        if (appliedPromo != null) {
+            promo.setText(appliedPromo);
+        }
+        field.add(promo, BorderLayout.CENTER);
+
+        FoodlyUI.Button apply = new FoodlyUI.Button("Apply", FoodlyUI.GREEN_LIGHT, FoodlyUI.WHITE);
+        apply.addActionListener(e -> applyPromo(promo.getText()));
+
+        JPanel promoRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        promoRow.setOpaque(false);
+        promoRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        promoRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
+        promoRow.add(field);
+        promoRow.add(apply);
+        options.add(promoRow);
+        options.add(Box.createVerticalStrut(6));
+
+        promoMessage = FoodlyUI.label(appliedPromo == null ? " " : "Promo code applied.",
+                12, false, FoodlyUI.GREEN);
+        options.add(promoMessage);
+
+        return options;
+    }
+
+    private void applyPromo(String code) {
+        try {
+            orderService.quote(restaurant.getId(), 0, 0, cart.getSubtotal(), express, code);
+            appliedPromo = code.isBlank() ? null : code.trim();
+            promoMessage.setForeground(FoodlyUI.GREEN);
+            promoMessage.setText(appliedPromo == null ? " " : "Promo code applied.");
+
+        } catch (InvalidOrderException ex) {
+            appliedPromo = null;
+            promoMessage.setForeground(new Color(180, 40, 40));
+            promoMessage.setText(ex.getMessage());
+        }
+
+        updateTotals();
+    }
+
     private void updateTotals() {
+        if (place == null || promoMessage == null) {
+            return;
+        }
+
         double[] location = CITIES.get((String) city.getSelectedItem());
 
         try {
             PriceQuote quote = orderService.quote(restaurant.getId(),
-                    location[0], location[1], cart.getSubtotal());
+                    location[0], location[1], cart.getSubtotal(), express, appliedPromo);
 
             deliveryLabel.setText(String.format(Locale.US, "Delivery fee (%.1f km):  %s",
                     quote.getDistanceKm(), money(quote.getDeliveryFee())));
+            pricingLabel.setText("Pricing: " + String.join(" + ", quote.getAppliedPricing()));
+            discountLabel.setText(quote.getDiscount() > 0
+                    ? "Discount:  −" + money(quote.getDiscount())
+                    : " ");
             totalLabel.setText("Total:  " + money(quote.getTotal()));
             place.setText("Place order  •  " + money(quote.getTotal()));
 
@@ -257,7 +345,7 @@ public class CheckoutDialog extends JDialog {
         try {
             Order order = orderService.placeOrder(
                     customer.getId(), restaurant.getId(), address,
-                    location[0], location[1], cart.getQuantities());
+                    location[0], location[1], cart.getQuantities(), express, appliedPromo);
 
             cart.clear();
             onCartChanged.run();
@@ -290,7 +378,9 @@ public class CheckoutDialog extends JDialog {
 
         page.add(Box.createVerticalStrut(8));
         page.add(left(FoodlyUI.label("Subtotal:  " + money(order.getSubtotal())
-                + "   •   Delivery fee:  " + money(order.getDeliveryFee()),
+                + "   •   Delivery fee:  " + money(order.getDeliveryFee())
+                + (order.getDiscount() > 0 ? "   •   Discount:  −" + money(order.getDiscount()) : "")
+                + (order.isExpress() ? "   •   Express" : ""),
                 14, false, FoodlyUI.MUTED)));
         page.add(Box.createVerticalStrut(6));
         page.add(left(FoodlyUI.label("Total:  " + money(order.getTotal()),

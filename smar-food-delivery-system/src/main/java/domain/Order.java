@@ -20,6 +20,8 @@ public class Order {
     private volatile OrderStatus status;
     private Integer assignedDriverId;
     private double deliveryFee;
+    private double discount;
+    private boolean express;
 
     private final List<OrderStatusObserver> observers =
             new ArrayList<>();
@@ -189,8 +191,35 @@ public class Order {
         this.deliveryFee = deliveryFee;
     }
 
+    public double getDiscount() {
+        return discount;
+    }
+
+    public synchronized void setDiscount(double discount) {
+        if (!Double.isFinite(discount) || discount < 0 || discount > getSubtotal()) {
+            throw new IllegalArgumentException("Discount must be between 0 and the subtotal.");
+        }
+
+        if (isFinished()) {
+            throw new IllegalStateException(
+                    "Order #" + id + " is " + status + " and cannot be modified.");
+        }
+
+        this.discount = discount;
+    }
+
+    public boolean isExpress() {
+        return express;
+    }
+
+    public synchronized void applyPricing(PriceQuote quote) {
+        setDeliveryFee(quote.getDeliveryFee());
+        setDiscount(quote.getDiscount());
+        this.express = quote.isExpress();
+    }
+
     public double getTotal() {
-        return getSubtotal() + deliveryFee;
+        return getSubtotal() - discount + deliveryFee;
     }
     
     public void addDriverAssignmentObserver(

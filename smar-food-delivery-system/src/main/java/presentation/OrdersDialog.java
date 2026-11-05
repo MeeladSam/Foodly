@@ -287,7 +287,11 @@ public class OrdersDialog extends JDialog {
 
         page.add(left(FoodlyUI.label(
                 "Subtotal: " + CheckoutDialog.money(order.getSubtotal())
-                        + "   •   Delivery fee: " + CheckoutDialog.money(order.getDeliveryFee()),
+                        + "   •   Delivery fee: " + CheckoutDialog.money(order.getDeliveryFee())
+                        + (order.getDiscount() > 0
+                                ? "   •   Discount: −" + CheckoutDialog.money(order.getDiscount())
+                                : "")
+                        + (order.isExpress() ? "   •   Express" : ""),
                 14,
                 false,
                 FoodlyUI.MUTED

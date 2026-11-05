@@ -73,6 +73,21 @@ public class OrderService {
             Map<Integer, Integer> quantities)
             throws InvalidOrderException {
 
+        return placeOrder(customerId, restaurantId, deliveryAddress,
+                deliveryX, deliveryY, quantities, false, null);
+    }
+
+    public Order placeOrder(
+            int customerId,
+            int restaurantId,
+            String deliveryAddress,
+            double deliveryX,
+            double deliveryY,
+            Map<Integer, Integer> quantities,
+            boolean express,
+            String promoCode)
+            throws InvalidOrderException {
+
         Restaurant restaurant =
                 restaurantRepository.findById(restaurantId);
 
@@ -121,9 +136,8 @@ public class OrderService {
                 order.getSubtotal()
         );
 
-        PriceQuote quote = pricingService.quote(
-                restaurant, deliveryX, deliveryY, order.getSubtotal());
-        order.setDeliveryFee(quote.getDeliveryFee());
+        order.applyPricing(pricingService.quote(restaurant, deliveryX, deliveryY,
+                order.getSubtotal(), express, promoCode));
 
         Order savedOrder = orderRepository.save(order);
 
@@ -145,6 +159,12 @@ public class OrderService {
 
     public PriceQuote quote(int restaurantId, double deliveryX, double deliveryY,
                             double subtotal) throws InvalidOrderException {
+        return quote(restaurantId, deliveryX, deliveryY, subtotal, false, null);
+    }
+
+    public PriceQuote quote(int restaurantId, double deliveryX, double deliveryY,
+                            double subtotal, boolean express, String promoCode)
+            throws InvalidOrderException {
 
         Restaurant restaurant = restaurantRepository.findById(restaurantId);
 
@@ -152,7 +172,8 @@ public class OrderService {
             throw new InvalidOrderException("Restaurant not found.");
         }
 
-        return pricingService.quote(restaurant, deliveryX, deliveryY, subtotal);
+        return pricingService.quote(restaurant, deliveryX, deliveryY, subtotal,
+                express, promoCode);
     }
 
     public Order findOrder(int orderId) {

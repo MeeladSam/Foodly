@@ -8,9 +8,22 @@ import domain.PriceQuote;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import persistence.InMemoryDatabase;
+import java.time.LocalTime;
 import strategy.DeliveryFeeStrategy;
+import strategy.DistanceDeliveryFee;
 
 class DeliveryCostTest {
+
+    private TimeService morning() {
+        TimeService time = mock(TimeService.class);
+        when(time.now()).thenReturn(LocalTime.of(10, 0));
+        return time;
+    }
+
+    private OrderService service() {
+        return new OrderService(new InMemoryDatabase(),
+                new PricingService(new DistanceDeliveryFee(), morning()));
+    }
 
     private static final int CUSTOMER = 1;
     private static final int BURGER_HOUSE = 1;
@@ -24,14 +37,14 @@ class DeliveryCostTest {
 
     @Test
     void placedOrderStoresDistanceBasedFee() throws Exception {
-        Order order = placeOrder(new OrderService(new InMemoryDatabase()), 2.0, 34.0);
+        Order order = placeOrder(service(), 2.0, 34.0);
 
         assertEquals(11.0, order.getDeliveryFee(), 0.001);
     }
 
     @Test
     void fartherAddressCostsMore() throws Exception {
-        OrderService service = new OrderService(new InMemoryDatabase());
+        OrderService service = service();
 
         Order near = placeOrder(service, 2.0, 30.0);
         Order far = placeOrder(service, 2.0, 36.0);
@@ -42,14 +55,14 @@ class DeliveryCostTest {
 
     @Test
     void feeIsIncludedInFinalBill() throws Exception {
-        Order order = placeOrder(new OrderService(new InMemoryDatabase()), 2.0, 34.0);
+        Order order = placeOrder(service(), 2.0, 34.0);
 
         assertEquals(order.getSubtotal() + 11.0, order.getTotal(), 0.001);
     }
 
     @Test
     void quoteMatchesPlacedOrder() throws Exception {
-        OrderService service = new OrderService(new InMemoryDatabase());
+        OrderService service = service();
         Order order = placeOrder(service, 4.0, 33.0);
 
         PriceQuote quote = service.quote(BURGER_HOUSE, 4.0, 33.0, order.getSubtotal());
@@ -60,7 +73,7 @@ class DeliveryCostTest {
 
     @Test
     void quoteForUnknownRestaurantIsRejected() {
-        OrderService service = new OrderService(new InMemoryDatabase());
+        OrderService service = service();
 
         assertThrows(InvalidOrderException.class, () -> service.quote(999, 2.0, 30.0, 20.0));
     }
@@ -69,7 +82,7 @@ class DeliveryCostTest {
     void rejectedOrderIsNotCharged() {
         DeliveryFeeStrategy strategy = mock(DeliveryFeeStrategy.class);
         OrderService service = new OrderService(new InMemoryDatabase(),
-                new PricingService(strategy));
+                new PricingService(strategy, morning()));
 
         assertThrows(InvalidOrderException.class, () -> placeOrder(service, 30.0, 30.0));
         verifyNoInteractions(strategy);
@@ -80,7 +93,7 @@ class DeliveryCostTest {
         DeliveryFeeStrategy strategy = mock(DeliveryFeeStrategy.class);
         when(strategy.calculateFee(anyDouble())).thenReturn(3.5);
         OrderService service = new OrderService(new InMemoryDatabase(),
-                new PricingService(strategy));
+                new PricingService(strategy, morning()));
 
         Order order = placeOrder(service, 2.0, 34.0);
 

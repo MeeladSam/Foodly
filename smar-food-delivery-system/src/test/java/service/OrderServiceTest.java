@@ -64,7 +64,7 @@ public class OrderServiceTest {
 
         assertEquals(2, order.getItems().size());
         assertEquals(72.0, order.getSubtotal(), 0.001);
-        assertEquals(77.0, order.getTotal(), 0.001);
+        assertEquals(72.0 + order.getDeliveryFee(), order.getTotal(), 0.001);
     }
 
     @Test

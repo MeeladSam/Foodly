@@ -10,6 +10,8 @@ import persistence.OrderRepository;
 import domain.Restaurant;
 import persistence.RestaurantRepository;
 import strategy.DriverSelectionStrategy;
+import strategy.FastestDriverStrategy;
+import strategy.NearestDriverStrategy;
 
 
 public class DriverAssignmentService {
@@ -139,5 +141,9 @@ public class DriverAssignmentService {
 
             return assignDriver(orderId, selected.getId());
         }
+    }
+
+    public static DriverSelectionStrategy strategyFor(Order order) {
+        return order.isExpress() ? new FastestDriverStrategy() : new NearestDriverStrategy();
     }
 }
