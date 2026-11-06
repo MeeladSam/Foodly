@@ -7,6 +7,7 @@ import domain.OrderStatus;
 import domain.Restaurant;
 import persistence.DriverRepository;
 import persistence.InMemoryDatabase;
+import service.DriverAssignmentService;
 import service.InvalidOrderException;
 import service.OrderService;
 import service.RestaurantService;
@@ -437,7 +438,8 @@ public class Sprint3TrackingDialog extends JDialog {
                         );
 
                 if (driver != null) {
-                    assignedDriverName = driver.getName();
+                    assignedDriverName = driver.getName() + "  •  "
+                            + DriverAssignmentService.typeName(driver.getType());
                     assignedDriverStatus =
                             driver.getStatus().name();
                 }

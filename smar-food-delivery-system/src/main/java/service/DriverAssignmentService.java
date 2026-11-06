@@ -2,6 +2,7 @@ package service;
 
 import domain.Driver;
 import domain.DriverStatus;
+import domain.DriverType;
 import domain.Order;
 import domain.OrderStatus;
 import persistence.DriverRepository;
@@ -12,6 +13,10 @@ import persistence.RestaurantRepository;
 import strategy.DriverSelectionStrategy;
 import strategy.FastestDriverStrategy;
 import strategy.NearestDriverStrategy;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 
 public class DriverAssignmentService {
@@ -74,6 +79,21 @@ public class DriverAssignmentService {
                 );
             }
 
+            Restaurant restaurant = restaurantRepository.findById(order.getRestaurantId());
+
+            if (restaurant == null) {
+                throw new InvalidOrderException("Restaurant not found.");
+            }
+
+            double trip = tripDistance(driver, restaurant, order);
+
+            if (!driver.canDeliver(order, trip)) {
+                throw new InvalidOrderException(String.format(Locale.US,
+                        "%s drivers can deliver %s (this trip is %.1f km, %d items).",
+                        typeName(driver.getType()), driver.getDeliveryLimit(),
+                        trip, order.getItemCount()));
+            }
+
             driver.setStatus(DriverStatus.BUSY);
             order.setAssignedDriverId(driver.getId());
 
@@ -128,10 +148,15 @@ public class DriverAssignmentService {
                 );
             }
 
-            Driver selected = strategy.selectDriver(
-                driverRepository.findAvailableDrivers(),
-                restaurant
-            );
+            List<Driver> eligible = new ArrayList<>();
+
+            for (Driver driver : driverRepository.findAvailableDrivers()) {
+                if (driver.canDeliver(order, tripDistance(driver, restaurant, order))) {
+                    eligible.add(driver);
+                }
+            }
+
+            Driver selected = strategy.selectDriver(eligible, restaurant);
 
             if (selected == null) {
                 throw new InvalidOrderException(
@@ -141,6 +166,20 @@ public class DriverAssignmentService {
 
             return assignDriver(orderId, selected.getId());
         }
+    }
+
+    public Driver getDriver(int driverId) {
+        return driverRepository.findById(driverId);
+    }
+
+    public static double tripDistance(Driver driver, Restaurant restaurant, Order order) {
+        return restaurant.distanceTo(driver.getLocationX(), driver.getLocationY())
+                + restaurant.distanceTo(order.getDeliveryX(), order.getDeliveryY());
+    }
+
+    public static String typeName(DriverType type) {
+        String name = type.name().replace('_', ' ').toLowerCase(Locale.ROOT);
+        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
     public static DriverSelectionStrategy strategyFor(Order order) {

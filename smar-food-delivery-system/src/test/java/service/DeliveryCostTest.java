@@ -8,7 +8,7 @@ import domain.PriceQuote;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import persistence.InMemoryDatabase;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import strategy.DeliveryFeeStrategy;
 import strategy.DistanceDeliveryFee;
 
@@ -16,7 +16,7 @@ class DeliveryCostTest {
 
     private TimeService morning() {
         TimeService time = mock(TimeService.class);
-        when(time.now()).thenReturn(LocalTime.of(10, 0));
+        when(time.now()).thenReturn(LocalDateTime.of(2026, 1, 15, 10, 0));
         return time;
     }
 

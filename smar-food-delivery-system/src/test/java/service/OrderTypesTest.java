@@ -15,11 +15,13 @@ import persistence.InMemoryDatabase;
 import persistence.MenuItemRepository;
 
 import java.time.LocalDateTime;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class OrderTypesTest {
 
@@ -32,12 +34,25 @@ class OrderTypesTest {
 
     private static final String ADDRESS = "Street 1, Tulkarm";
 
+    private static final LocalDateTime START = LocalDateTime.of(2026, 1, 15, 10, 0);
+
+    private final AtomicReference<LocalDateTime> clock = new AtomicReference<>(START);
+
     private OrderService createService(InMemoryDatabase database) {
+        TimeService time = mock(TimeService.class);
+        when(time.now()).thenAnswer(invocation -> clock.get());
+
         return new OrderService(
                 database,
+                new PricingService(new strategy.DistanceDeliveryFee(), time),
+                new CashPaymentService(database),
                 100,
                 TimeUnit.MILLISECONDS
         );
+    }
+
+    private void advanceClock(long minutes) {
+        clock.set(clock.get().plusMinutes(minutes));
     }
 
     private Map<Integer, Integer> quantities() {
@@ -109,25 +124,6 @@ class OrderTypesTest {
                 .anyMatch(o -> o.getId() == order.getId());
     }
 
-    private void waitUntilVisible(
-            OrderService service,
-            Order order) throws InterruptedException {
-
-        long deadline = System.nanoTime()
-                + TimeUnit.SECONDS.toNanos(5);
-
-        while (System.nanoTime() < deadline) {
-
-            if (managerCanSee(service, order)) {
-                return;
-            }
-
-            Thread.sleep(20);
-        }
-
-        fail("Scheduled order did not become visible.");
-    }
-
     // TEST 1: Standard order has the correct type.
     @Test
     void standardOrderHasCorrectType() throws Exception {
@@ -185,7 +181,7 @@ class OrderTypesTest {
         OrderService service = createService(database);
 
         LocalDateTime scheduledTime =
-                LocalDateTime.now().plusMinutes(10);
+                START.plusMinutes(10);
 
         Order order = placeScheduled(
                 service,
@@ -211,7 +207,7 @@ class OrderTypesTest {
         OrderService service = createService(database);
 
         LocalDateTime scheduledTime =
-                LocalDateTime.now().plusMinutes(10);
+                START.plusMinutes(10);
 
         Order standardScheduled = placeScheduled(
                 service, database, false, scheduledTime
@@ -250,7 +246,7 @@ class OrderTypesTest {
                 service,
                 database,
                 false,
-                LocalDateTime.now().plusMinutes(10)
+                START.plusMinutes(10)
         );
 
         assertFalse(managerCanSee(service, order));
@@ -278,7 +274,7 @@ class OrderTypesTest {
                 service,
                 database,
                 false,
-                LocalDateTime.now().plusMinutes(10)
+                START.plusMinutes(10)
         );
 
         assertThrows(
@@ -305,7 +301,7 @@ class OrderTypesTest {
         OrderService service = createService(database);
 
         LocalDateTime scheduledTime =
-                LocalDateTime.now().plusSeconds(2);
+                START.plusMinutes(10);
 
         Order order = placeScheduled(
                 service,
@@ -316,7 +312,7 @@ class OrderTypesTest {
 
         assertFalse(managerCanSee(service, order));
 
-        waitUntilVisible(service, order);
+        advanceClock(11);
 
         assertTrue(managerCanSee(service, order));
 
@@ -334,12 +330,12 @@ class OrderTypesTest {
                 service,
                 database,
                 false,
-                LocalDateTime.now().plusSeconds(2)
+                START.plusMinutes(10)
         );
 
         assertFalse(managerCanSee(service, order));
 
-        waitUntilVisible(service, order);
+        advanceClock(11);
 
         service.selectProcessingMode(
                 order.getId(),
@@ -369,7 +365,7 @@ class OrderTypesTest {
                 service,
                 database,
                 false,
-                LocalDateTime.now().plusMinutes(10)
+                START.plusMinutes(10)
         );
 
         service.cancelOrder(order.getId());
@@ -386,5 +382,31 @@ class OrderTypesTest {
                         OrderProcessingMode.MANUAL
                 )
         );
+    }
+
+    @Test
+    void scheduledTimeInThePastIsRejected() {
+        InMemoryDatabase database = new InMemoryDatabase();
+        OrderService service = createService(database);
+
+        assertThrows(InvalidOrderException.class,
+                () -> placeScheduled(service, database, false, START.minusMinutes(5)));
+        assertTrue(service.getAllOrders().isEmpty());
+    }
+
+    @Test
+    void scheduledTimeMoreThanADayAheadIsRejected() {
+        InMemoryDatabase database = new InMemoryDatabase();
+        OrderService service = createService(database);
+
+        assertThrows(InvalidOrderException.class,
+                () -> placeScheduled(service, database, false, START.plusHours(25)));
+    }
+
+    @Test
+    void scheduledOrderRejectsTimeNotAfterNow() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new ScheduledOrder(CUSTOMER_ID, RESTAURANT_ID, ADDRESS,
+                        DELIVERY_X, DELIVERY_Y, List.of(), START, START));
     }
 }

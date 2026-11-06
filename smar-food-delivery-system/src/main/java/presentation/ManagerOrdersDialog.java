@@ -6,6 +6,8 @@ import domain.OrderProcessingMode;
 import domain.OrderStatus;
 import domain.Payment;
 import domain.Restaurant;
+import domain.Driver;
+import service.DriverAssignmentService;
 import service.InvalidOrderException;
 import service.OrderService;
 import service.RestaurantService;
@@ -20,10 +22,10 @@ import java.util.concurrent.TimeUnit;
 
 public class ManagerOrdersDialog extends JDialog {
 
-    private static final long MANUAL_STAGE_DELAY_NANOS = TimeUnit.SECONDS.toNanos(10);
 
     private final OrderService orderService = new OrderService();
     private final RestaurantService restaurantService = new RestaurantService();
+    private final DriverAssignmentService driverService = new DriverAssignmentService();
 
     private final JPanel body;
     private final Timer refreshTimer;
@@ -86,9 +88,9 @@ public class ManagerOrdersDialog extends JDialog {
                 || order.getStatus() == OrderStatus.PREPARING;
     }
 
-    private static long remainingManualNanos(Order order) {
+    private long remainingManualNanos(Order order) {
         long elapsed = System.nanoTime() - order.getLastStatusChangeTime();
-        return Math.max(0L, MANUAL_STAGE_DELAY_NANOS - elapsed);
+        return Math.max(0L, orderService.getStepDelayNanos() - elapsed);
     }
 
     private static long remainingSeconds(long nanos) {
@@ -186,7 +188,7 @@ public class ManagerOrdersDialog extends JDialog {
         text.add(FoodlyUI.label(CheckoutDialog.paymentText(orderService.getPayment(order.getId()))
                 + "   •   " + (order.getAssignedDriverId() == null
                         ? "No driver yet"
-                        : "Driver #" + order.getAssignedDriverId()),
+                        : driverText(order.getAssignedDriverId())),
                 12, false, FoodlyUI.MUTED));
         text.add(Box.createVerticalStrut(5));
         text.add(FoodlyUI.label("Processing: " + order.getProcessingMode(),
@@ -283,6 +285,14 @@ public class ManagerOrdersDialog extends JDialog {
                     "Status not updated", JOptionPane.WARNING_MESSAGE);
         }
         showOrders();
+    }
+
+    private String driverText(int driverId) {
+        Driver driver = driverService.getDriver(driverId);
+
+        return driver == null
+                ? "Driver #" + driverId
+                : "Driver #" + driverId + " (" + DriverAssignmentService.typeName(driver.getType()) + ")";
     }
 
     private static String describeItems(Order order) {

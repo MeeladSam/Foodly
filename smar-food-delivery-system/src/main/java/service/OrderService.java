@@ -34,6 +34,7 @@ public class OrderService {
     private final NotificationService notificationService;
     private final PricingService pricingService;
     private final PaymentService paymentService;
+    private final TimeService timeService;
     private final OrderSimulationService simulationService;
 
     public OrderService() {
@@ -54,7 +55,7 @@ public class OrderService {
                         PricingService pricingService,
                         PaymentService paymentService) {
         this(database, pricingService, paymentService,
-                10, TimeUnit.SECONDS);
+                5, TimeUnit.SECONDS);
     }
 
     public OrderService(InMemoryDatabase database,
@@ -71,6 +72,7 @@ public class OrderService {
         this.database = database;
         this.pricingService = pricingService;
         this.paymentService = paymentService;
+        this.timeService = pricingService.getTimeService();
         this.orderRepository = new OrderRepository(database);
         this.menuItemRepository = new MenuItemRepository(database);
         this.restaurantRepository = new RestaurantRepository(database);
@@ -191,7 +193,7 @@ public class OrderService {
 
         if (scheduledTime != null) {
 
-            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime now = timeService.now();
 
             if (!scheduledTime.isAfter(now)
                     || scheduledTime.isAfter(now.plusHours(24))) {
@@ -201,7 +203,7 @@ public class OrderService {
 
             order = new ScheduledOrder(
                     customerId, restaurantId, deliveryAddress,
-                    deliveryX, deliveryY, items, scheduledTime);
+                    deliveryX, deliveryY, items, scheduledTime, now);
 
         } else if (express) {
 
@@ -299,7 +301,7 @@ public class OrderService {
     public List<Order> getManagerAvailableOrders() {
 
         List<Order> available = new ArrayList<>();
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = timeService.now();
 
         for (Order order : orderRepository.findAll()) {
 
@@ -330,7 +332,7 @@ public class OrderService {
                     order.getScheduledDeliveryTime();
 
             if (scheduled != null
-                    && scheduled.isAfter(LocalDateTime.now())) {
+                    && scheduled.isAfter(timeService.now())) {
                 throw new InvalidOrderException(
                         "This order is scheduled for " + scheduled + ".");
             }
@@ -476,6 +478,10 @@ public class OrderService {
                 menuItem.getName(),
                 quantity,
                 menuItem.getPrice());
+    }
+
+    public long getStepDelayNanos() {
+        return simulationService.getStepDelayNanos();
     }
 
     public NotificationService getNotificationService() {

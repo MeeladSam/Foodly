@@ -1,7 +1,11 @@
 package persistence;
 
+import domain.BicycleDriver;
+import domain.CarDriver;
 import domain.Driver;
 import domain.DriverStatus;
+import domain.ElectricVehicleDriver;
+import domain.MotorcycleDriver;
 
 import domain.MenuItem;
 import domain.Order;
@@ -78,30 +82,26 @@ public class InMemoryDatabase {
     }
     
     private void loadDrivers() {
-        drivers.add(new Driver(
-            1, "Driver One", 2.0, 30.0,
-            DriverStatus.AVAILABLE, 25.0
-        ));
+        drivers.add(new MotorcycleDriver(1, "Driver One", 2.0, 30.0, DriverStatus.AVAILABLE, 25.0));
+        drivers.add(new CarDriver(2, "Driver Two", 3.0, 29.0, DriverStatus.AVAILABLE, 50.0));
+        drivers.add(new CarDriver(3, "Driver Three", 22.0, 25.0, DriverStatus.AVAILABLE, 35.0));
+        drivers.add(new MotorcycleDriver(4, "Driver Four", 25.0, 2.0, DriverStatus.AVAILABLE, 45.0));
+        drivers.add(new ElectricVehicleDriver(5, "Driver Five", 26.0, 48.0, DriverStatus.BUSY, 30.0, 50.0));
 
-        drivers.add(new Driver(
-            2, "Driver Two", 3.0, 29.0,
-            DriverStatus.AVAILABLE, 50.0
-        ));
+        drivers.add(new BicycleDriver(6, "Driver Six", 4.0, 28.0, DriverStatus.AVAILABLE));
+        drivers.add(new ElectricVehicleDriver(7, "Driver Seven", 4.5, 30.0, DriverStatus.AVAILABLE, 40.0));
 
-        drivers.add(new Driver(
-            3, "Driver Three", 22.0, 25.0,
-            DriverStatus.AVAILABLE, 35.0
-        ));
+        drivers.add(new BicycleDriver(8, "Driver Eight", 22.5, 25.5, DriverStatus.AVAILABLE));
+        drivers.add(new MotorcycleDriver(9, "Driver Nine", 21.0, 24.0, DriverStatus.AVAILABLE));
+        drivers.add(new ElectricVehicleDriver(10, "Driver Ten", 23.0, 26.0, DriverStatus.AVAILABLE, 3.0));
 
-        drivers.add(new Driver(
-            4, "Driver Four", 25.0, 2.0,
-            DriverStatus.AVAILABLE, 45.0
-        ));
+        drivers.add(new BicycleDriver(11, "Driver Eleven", 25.5, 2.5, DriverStatus.AVAILABLE));
+        drivers.add(new CarDriver(12, "Driver Twelve", 24.0, 1.0, DriverStatus.AVAILABLE));
+        drivers.add(new ElectricVehicleDriver(13, "Driver Thirteen", 26.0, 3.0, DriverStatus.AVAILABLE, 60.0));
 
-        drivers.add(new Driver(
-            5, "Driver Five", 26.0, 48.0,
-            DriverStatus.BUSY, 30.0
-        ));
+        drivers.add(new BicycleDriver(14, "Driver Fourteen", 26.5, 48.5, DriverStatus.AVAILABLE));
+        drivers.add(new MotorcycleDriver(15, "Driver Fifteen", 25.0, 47.0, DriverStatus.AVAILABLE));
+        drivers.add(new CarDriver(16, "Driver Sixteen", 27.0, 49.0, DriverStatus.AVAILABLE));
     }
     
     private void loadRestaurants() {

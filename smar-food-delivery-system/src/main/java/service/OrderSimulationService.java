@@ -23,9 +23,9 @@ public class OrderSimulationService {
     private final long stepDelay;
     private final TimeUnit timeUnit;
 
-    // Normal application: 10 seconds between stages.
+    // Normal application: 5 seconds between stages.
     public OrderSimulationService(InMemoryDatabase database) {
-        this(database, 10, TimeUnit.SECONDS);
+        this(database, 5, TimeUnit.SECONDS);
     }
 
     // Configurable timing for tests.

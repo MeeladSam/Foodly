@@ -69,4 +69,19 @@ public class Driver {
     public double getAverageSpeedKmH() {
         return averageSpeedKmH;
     }
+
+    public DriverType getType() {
+        return DriverType.CAR;
+    }
+
+    public boolean canDeliver(Order order, double tripKm) {
+        return true;
+    }
+
+    public String getDeliveryLimit() {
+        return "any distance and order size";
+    }
+
+    public void completeTrip(double tripKm) {
+    }
 }

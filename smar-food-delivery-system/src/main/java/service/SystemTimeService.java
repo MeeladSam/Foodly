@@ -1,11 +1,11 @@
 package service;
 
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 
 public class SystemTimeService implements TimeService {
 
     @Override
-    public LocalTime now() {
-        return LocalTime.now();
+    public LocalDateTime now() {
+        return LocalDateTime.now();
     }
 }

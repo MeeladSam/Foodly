@@ -41,6 +41,10 @@ public class PricingService {
         this.timeService = timeService;
     }
 
+    public TimeService getTimeService() {
+        return timeService;
+    }
+
     public PriceQuote quote(Restaurant restaurant, double deliveryX, double deliveryY,
                             double subtotal, boolean express, String promoCode)
             throws InvalidOrderException {
@@ -64,7 +68,7 @@ public class PricingService {
     public List<PricingStrategy> selectPricing(boolean express) {
         List<PricingStrategy> strategies = new ArrayList<>();
 
-        if (PeakHourPricing.isPeakHour(timeService.now())) {
+        if (PeakHourPricing.isPeakHour(timeService.now().toLocalTime())) {
             strategies.add(new PeakHourPricing());
         }
 
