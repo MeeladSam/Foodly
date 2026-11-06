@@ -98,7 +98,7 @@ public class ManagerOrdersDialog extends JDialog {
     private String snapshot() {
         StringBuilder result = new StringBuilder();
 
-        for (Order order : orderService.getAllOrders()) {
+        for (Order order : orderService.getManagerAvailableOrders()) {
             Payment payment = orderService.getPayment(order.getId());
             result.append(order.getId()).append(':')
                     .append(order.getStatus()).append(':')
@@ -134,7 +134,7 @@ public class ManagerOrdersDialog extends JDialog {
                 13, false, FoodlyUI.MUTED)));
         page.add(Box.createVerticalStrut(18));
 
-        List<Order> orders = new ArrayList<>(orderService.getAllOrders());
+        List<Order> orders = new ArrayList<>(orderService.getManagerAvailableOrders());
         Collections.reverse(orders);
 
         if (orders.isEmpty()) {
