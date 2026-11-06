@@ -11,12 +11,13 @@ public class ScheduledOrder extends Order {
     public ScheduledOrder(int customerId, int restaurantId,
                           String address, double x, double y,
                           List<OrderItem> items,
-                          LocalDateTime scheduledDeliveryTime) {
+                          LocalDateTime scheduledDeliveryTime,
+                          LocalDateTime now) {
 
         super(customerId, restaurantId, address, x, y, items);
 
-        if (scheduledDeliveryTime == null ||
-                !scheduledDeliveryTime.isAfter(LocalDateTime.now())) {
+        if (scheduledDeliveryTime == null || now == null
+                || !scheduledDeliveryTime.isAfter(now)) {
             throw new IllegalArgumentException(
                     "Scheduled time must be in the future.");
         }

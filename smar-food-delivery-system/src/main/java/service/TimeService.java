@@ -1,8 +1,8 @@
 package service;
 
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 
 public interface TimeService {
 
-    LocalTime now();
+    LocalDateTime now();
 }

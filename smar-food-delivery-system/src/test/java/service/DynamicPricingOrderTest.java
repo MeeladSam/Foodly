@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import domain.Order;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import persistence.InMemoryDatabase;
@@ -22,7 +22,7 @@ class DynamicPricingOrderTest {
 
     private OrderService serviceAt(int hour) {
         TimeService time = mock(TimeService.class);
-        when(time.now()).thenReturn(LocalTime.of(hour, 0));
+        when(time.now()).thenReturn(LocalDateTime.of(2026, 1, 15, hour, 0));
         return new OrderService(new InMemoryDatabase(),
                 new PricingService(new DistanceDeliveryFee(), time));
     }

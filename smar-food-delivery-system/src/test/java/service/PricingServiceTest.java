@@ -5,7 +5,7 @@ import static org.mockito.Mockito.*;
 
 import domain.PriceQuote;
 import domain.Restaurant;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import strategy.DeliveryFeeStrategy;
@@ -18,7 +18,7 @@ class PricingServiceTest {
 
     private TimeService timeAt(int hour, int minute) {
         TimeService time = mock(TimeService.class);
-        when(time.now()).thenReturn(LocalTime.of(hour, minute));
+        when(time.now()).thenReturn(LocalDateTime.of(2026, 1, 15, hour, minute));
         return time;
     }
 

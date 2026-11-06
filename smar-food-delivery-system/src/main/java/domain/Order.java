@@ -166,6 +166,16 @@ public class Order {
         observers.remove(observer);
     }
 
+    public int getItemCount() {
+        int count = 0;
+
+        for (OrderItem item : items) {
+            count += item.getQuantity();
+        }
+
+        return count;
+    }
+
     public double getSubtotal() {
         double subtotal = 0;
 

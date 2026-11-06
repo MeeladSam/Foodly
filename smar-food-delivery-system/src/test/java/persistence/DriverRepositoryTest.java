@@ -23,7 +23,7 @@ public class DriverRepositoryTest {
         DriverRepository repository =
             new DriverRepository(new InMemoryDatabase());
 
-        assertEquals(4,
+        assertEquals(15,
             repository.findAvailableDrivers().size());
 
         assertTrue(repository.findAvailableDrivers()

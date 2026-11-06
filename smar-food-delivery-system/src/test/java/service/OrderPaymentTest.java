@@ -9,7 +9,7 @@ import domain.OrderStatus;
 import domain.Payment;
 import domain.PaymentMethod;
 import domain.PaymentStatus;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import persistence.InMemoryDatabase;
@@ -23,7 +23,7 @@ class OrderPaymentTest {
 
     private PricingService morningPricing() {
         TimeService time = mock(TimeService.class);
-        when(time.now()).thenReturn(LocalTime.of(10, 0));
+        when(time.now()).thenReturn(LocalDateTime.of(2026, 1, 15, 10, 0));
         return new PricingService(new DistanceDeliveryFee(), time);
     }
 
