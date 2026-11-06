@@ -263,6 +263,14 @@ public synchronized long getLastStatusChangeTime() {
     return lastStatusChangeTime;
 }
 
-    
+
+public OrderType getOrderType() {
+    return OrderType.STANDARD;
+}
+
+public java.time.LocalDateTime getScheduledDeliveryTime() {
+    return null;
+}
+
     
 }

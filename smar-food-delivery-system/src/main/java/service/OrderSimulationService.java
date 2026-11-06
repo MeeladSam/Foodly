@@ -20,7 +20,6 @@ public class OrderSimulationService {
 
     private final InMemoryDatabase database;
     private final DriverAssignmentService driverService;
-
     private final long stepDelay;
     private final TimeUnit timeUnit;
 
@@ -55,7 +54,7 @@ public class OrderSimulationService {
                     "Simulation requires a confirmed order.");
         }
 
-        // CONFIRMED -> PREPARING after 10 seconds.
+        // CONFIRMED -> PREPARING
         scheduleTransition(
                 order,
                 OrderStatus.CONFIRMED,
@@ -63,7 +62,7 @@ public class OrderSimulationService {
                 stepDelay
         );
 
-        // PREPARING -> READY after 20 seconds.
+        // PREPARING -> READY
         scheduleTransition(
                 order,
                 OrderStatus.PREPARING,
@@ -71,7 +70,7 @@ public class OrderSimulationService {
                 2 * stepDelay
         );
 
-        // Start driver assignment after 30 seconds.
+        // Start driver assignment after 3 steps.
         scheduler.schedule(
                 () -> attemptDelivery(order),
                 3 * stepDelay,
@@ -134,19 +133,17 @@ public class OrderSimulationService {
 
                     if (!"No eligible drivers available."
                             .equals(e.getMessage())) {
-
                         throw new IllegalStateException(
                                 "Driver assignment failed for order #"
                                         + order.getId(), e);
                     }
 
-                    // Retry after 10 seconds if no driver is available.
+                    // Retry if no driver is available.
                     scheduler.schedule(
                             () -> attemptDelivery(order),
                             stepDelay,
                             timeUnit
                     );
-
                     return;
                 }
             }
@@ -159,7 +156,6 @@ public class OrderSimulationService {
                 synchronized (database) {
                     if (order.getStatus()
                             == OrderStatus.OUT_FOR_DELIVERY) {
-
                         order.setStatus(OrderStatus.DELIVERED);
                     }
                 }

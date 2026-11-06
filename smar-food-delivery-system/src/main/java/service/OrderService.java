@@ -1,5 +1,7 @@
+
 package service;
 
+import domain.ExpressOrder;
 import domain.MenuItem;
 import domain.Order;
 import domain.OrderItem;
@@ -9,11 +11,14 @@ import domain.Payment;
 import domain.PaymentMethod;
 import domain.PriceQuote;
 import domain.Restaurant;
+import domain.ScheduledOrder;
+import domain.StandardOrder;
 import persistence.InMemoryDatabase;
 import persistence.MenuItemRepository;
 import persistence.OrderRepository;
 import persistence.RestaurantRepository;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +30,6 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final MenuItemRepository menuItemRepository;
     private final RestaurantRepository restaurantRepository;
-
     private final DeliveryPolicy deliveryPolicy = new DeliveryPolicy();
     private final NotificationService notificationService;
     private final PricingService pricingService;
@@ -40,63 +44,129 @@ public class OrderService {
         this(database, new PricingService());
     }
 
-    public OrderService(InMemoryDatabase database, PricingService pricingService) {
-        this(database, pricingService, new CashPaymentService(database));
+    public OrderService(InMemoryDatabase database,
+                        PricingService pricingService) {
+        this(database, pricingService,
+                new CashPaymentService(database));
     }
 
-    public OrderService(InMemoryDatabase database, PricingService pricingService,
+    public OrderService(InMemoryDatabase database,
+                        PricingService pricingService,
                         PaymentService paymentService) {
-        this(database, pricingService, paymentService, 10, TimeUnit.SECONDS);
+        this(database, pricingService, paymentService,
+                10, TimeUnit.SECONDS);
     }
 
-    public OrderService(InMemoryDatabase database, long stepDelay, TimeUnit timeUnit) {
-        this(database, new PricingService(), new CashPaymentService(database),
+    public OrderService(InMemoryDatabase database,
+                        long stepDelay, TimeUnit timeUnit) {
+        this(database, new PricingService(),
+                new CashPaymentService(database),
                 stepDelay, timeUnit);
     }
 
-    public OrderService(InMemoryDatabase database, PricingService pricingService,
-                        PaymentService paymentService, long stepDelay, TimeUnit timeUnit) {
+    public OrderService(InMemoryDatabase database,
+                        PricingService pricingService,
+                        PaymentService paymentService,
+                        long stepDelay, TimeUnit timeUnit) {
         this.database = database;
         this.pricingService = pricingService;
         this.paymentService = paymentService;
         this.orderRepository = new OrderRepository(database);
         this.menuItemRepository = new MenuItemRepository(database);
         this.restaurantRepository = new RestaurantRepository(database);
-        this.notificationService = NotificationService.forDatabase(database);
-        this.simulationService = new OrderSimulationService(database, stepDelay, timeUnit);
+        this.notificationService =
+                NotificationService.forDatabase(database);
+        this.simulationService =
+                new OrderSimulationService(database, stepDelay, timeUnit);
     }
 
-    public Order placeOrder(int customerId, int restaurantId, String deliveryAddress,
-                            double deliveryX, double deliveryY,
-                            Map<Integer, Integer> quantities) throws InvalidOrderException {
+    public Order placeOrder(
+            int customerId, int restaurantId,
+            String deliveryAddress,
+            double deliveryX, double deliveryY,
+            Map<Integer, Integer> quantities)
+            throws InvalidOrderException {
+
         return placeOrder(customerId, restaurantId, deliveryAddress,
                 deliveryX, deliveryY, quantities, false, null);
     }
 
-    public Order placeOrder(int customerId, int restaurantId, String deliveryAddress,
-                            double deliveryX, double deliveryY,
-                            Map<Integer, Integer> quantities, boolean express,
-                            String promoCode) throws InvalidOrderException {
-        return createOrder(customerId, restaurantId, deliveryAddress, deliveryX, deliveryY,
-                quantities, express, promoCode, PaymentMethod.CASH, null);
+    public Order placeOrder(
+            int customerId, int restaurantId,
+            String deliveryAddress,
+            double deliveryX, double deliveryY,
+            Map<Integer, Integer> quantities,
+            boolean express, String promoCode)
+            throws InvalidOrderException {
+
+        return createOrder(
+                customerId, restaurantId, deliveryAddress,
+                deliveryX, deliveryY, quantities,
+                express, promoCode, PaymentMethod.CASH, null);
     }
 
-    public Order placeOrder(int customerId, int restaurantId, String deliveryAddress,
-                            double deliveryX, double deliveryY,
-                            Map<Integer, Integer> quantities, boolean express,
-                            String promoCode, PaymentMethod paymentMethod,
-                            double cashGiven) throws InvalidOrderException {
-        return createOrder(customerId, restaurantId, deliveryAddress, deliveryX, deliveryY,
-                quantities, express, promoCode, paymentMethod, cashGiven);
+    public Order placeOrder(
+            int customerId, int restaurantId,
+            String deliveryAddress,
+            double deliveryX, double deliveryY,
+            Map<Integer, Integer> quantities,
+            boolean express, String promoCode,
+            PaymentMethod paymentMethod, double cashGiven)
+            throws InvalidOrderException {
+
+        return createOrder(
+                customerId, restaurantId, deliveryAddress,
+                deliveryX, deliveryY, quantities,
+                express, promoCode, paymentMethod, cashGiven);
     }
 
-    private Order createOrder(int customerId, int restaurantId, String deliveryAddress,
-                              double deliveryX, double deliveryY,
-                              Map<Integer, Integer> quantities, boolean express,
-                              String promoCode, PaymentMethod paymentMethod,
-                              Double cashGiven) throws InvalidOrderException {
+    // Scheduled orders may also use Express pricing.
+    public Order placeOrder(
+            int customerId, int restaurantId,
+            String deliveryAddress,
+            double deliveryX, double deliveryY,
+            Map<Integer, Integer> quantities,
+            boolean express, String promoCode,
+            PaymentMethod paymentMethod, double cashGiven,
+            LocalDateTime scheduledTime)
+            throws InvalidOrderException {
 
-        Restaurant restaurant = restaurantRepository.findById(restaurantId);
+        return createOrder(
+                customerId, restaurantId, deliveryAddress,
+                deliveryX, deliveryY, quantities,
+                express, promoCode, paymentMethod,
+                cashGiven, scheduledTime);
+    }
+
+    private Order createOrder(
+            int customerId, int restaurantId,
+            String deliveryAddress,
+            double deliveryX, double deliveryY,
+            Map<Integer, Integer> quantities,
+            boolean express, String promoCode,
+            PaymentMethod paymentMethod, Double cashGiven)
+            throws InvalidOrderException {
+
+        return createOrder(
+                customerId, restaurantId, deliveryAddress,
+                deliveryX, deliveryY, quantities,
+                express, promoCode, paymentMethod,
+                cashGiven, null);
+    }
+
+    private Order createOrder(
+            int customerId, int restaurantId,
+            String deliveryAddress,
+            double deliveryX, double deliveryY,
+            Map<Integer, Integer> quantities,
+            boolean express, String promoCode,
+            PaymentMethod paymentMethod, Double cashGiven,
+            LocalDateTime scheduledTime)
+            throws InvalidOrderException {
+
+        Restaurant restaurant =
+                restaurantRepository.findById(restaurantId);
+
         if (restaurant == null) {
             throw new InvalidOrderException("Restaurant not found.");
         }
@@ -105,55 +175,107 @@ public class OrderService {
                 restaurant, deliveryAddress, deliveryX, deliveryY);
 
         if (quantities == null || quantities.isEmpty()) {
-            throw new InvalidOrderException("Order must contain at least one item.");
+            throw new InvalidOrderException(
+                    "Order must contain at least one item.");
         }
 
         List<OrderItem> items = new ArrayList<>();
-        for (Map.Entry<Integer, Integer> entry : quantities.entrySet()) {
-            items.add(createOrderItem(restaurantId, entry.getKey(), entry.getValue()));
+
+        for (Map.Entry<Integer, Integer> entry
+                : quantities.entrySet()) {
+            items.add(createOrderItem(
+                    restaurantId, entry.getKey(), entry.getValue()));
         }
 
-        Order order = new Order(customerId, restaurantId, deliveryAddress,
-                deliveryX, deliveryY, items);
+        Order order;
+
+        if (scheduledTime != null) {
+
+            LocalDateTime now = LocalDateTime.now();
+
+            if (!scheduledTime.isAfter(now)
+                    || scheduledTime.isAfter(now.plusHours(24))) {
+                throw new InvalidOrderException(
+                        "Scheduled order time must be within the next 24 hours.");
+            }
+
+            order = new ScheduledOrder(
+                    customerId, restaurantId, deliveryAddress,
+                    deliveryX, deliveryY, items, scheduledTime);
+
+        } else if (express) {
+
+            order = new ExpressOrder(
+                    customerId, restaurantId, deliveryAddress,
+                    deliveryX, deliveryY, items);
+
+        } else {
+
+            order = new StandardOrder(
+                    customerId, restaurantId, deliveryAddress,
+                    deliveryX, deliveryY, items);
+        }
 
         deliveryPolicy.checkZoneAndMinimum(
                 restaurant, deliveryX, deliveryY, order.getSubtotal());
 
-        order.applyPricing(pricingService.quote(restaurant, deliveryX, deliveryY,
+        order.applyPricing(pricingService.quote(
+                restaurant, deliveryX, deliveryY,
                 order.getSubtotal(), express, promoCode));
 
-        double cash = cashGiven == null ? order.getTotal() : cashGiven;
+        double cash = cashGiven == null
+                ? order.getTotal() : cashGiven;
+
         paymentService.validate(order, paymentMethod, cash);
 
         Order savedOrder;
-        synchronized (database) {
-            savedOrder = orderRepository.save(order);
-            paymentService.processPayment(savedOrder, paymentMethod, cash);
 
-            savedOrder.addStatusObserver(new PaymentLifecycleObserver(paymentService));
+        synchronized (database) {
+
+            savedOrder = orderRepository.save(order);
+
+            paymentService.processPayment(
+                    savedOrder, paymentMethod, cash);
+
+            savedOrder.addStatusObserver(
+                    new PaymentLifecycleObserver(paymentService));
+
             savedOrder.addStatusObserver(notificationService);
             savedOrder.addDriverAssignmentObserver(notificationService);
-            savedOrder.addStatusObserver(new DriverLifecycleObserver(database));
+
+            savedOrder.addStatusObserver(
+                    new DriverLifecycleObserver(database));
+
             notificationService.notifyOrderPlaced(savedOrder);
         }
 
-        // The order remains PENDING until the manager chooses a processing mode.
         return savedOrder;
     }
 
-    public PriceQuote quote(int restaurantId, double deliveryX, double deliveryY,
-                            double subtotal) throws InvalidOrderException {
-        return quote(restaurantId, deliveryX, deliveryY, subtotal, false, null);
+    public PriceQuote quote(
+            int restaurantId, double deliveryX,
+            double deliveryY, double subtotal)
+            throws InvalidOrderException {
+
+        return quote(restaurantId, deliveryX, deliveryY,
+                subtotal, false, null);
     }
 
-    public PriceQuote quote(int restaurantId, double deliveryX, double deliveryY,
-                            double subtotal, boolean express, String promoCode)
+    public PriceQuote quote(
+            int restaurantId, double deliveryX,
+            double deliveryY, double subtotal,
+            boolean express, String promoCode)
             throws InvalidOrderException {
-        Restaurant restaurant = restaurantRepository.findById(restaurantId);
+
+        Restaurant restaurant =
+                restaurantRepository.findById(restaurantId);
+
         if (restaurant == null) {
             throw new InvalidOrderException("Restaurant not found.");
         }
-        return pricingService.quote(restaurant, deliveryX, deliveryY,
+
+        return pricingService.quote(
+                restaurant, deliveryX, deliveryY,
                 subtotal, express, promoCode);
     }
 
@@ -173,54 +295,108 @@ public class OrderService {
         return orderRepository.findAll();
     }
 
-    public Order selectProcessingMode(int orderId, OrderProcessingMode mode)
+    // Future scheduled orders are hidden from managers.
+    public List<Order> getManagerAvailableOrders() {
+
+        List<Order> available = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+
+        for (Order order : orderRepository.findAll()) {
+
+            LocalDateTime scheduled =
+                    order.getScheduledDeliveryTime();
+
+            if (scheduled == null || !scheduled.isAfter(now)) {
+                available.add(order);
+            }
+        }
+
+        return available;
+    }
+
+    public Order selectProcessingMode(
+            int orderId, OrderProcessingMode mode)
             throws InvalidOrderException {
+
         synchronized (database) {
+
             Order order = orderRepository.findById(orderId);
+
             if (order == null) {
                 throw new InvalidOrderException("Order not found.");
             }
-            if (mode == null || mode == OrderProcessingMode.UNDECIDED) {
-                throw new InvalidOrderException("Choose Manual or Simulated.");
+
+            LocalDateTime scheduled =
+                    order.getScheduledDeliveryTime();
+
+            if (scheduled != null
+                    && scheduled.isAfter(LocalDateTime.now())) {
+                throw new InvalidOrderException(
+                        "This order is scheduled for " + scheduled + ".");
+            }
+
+            if (mode == null
+                    || mode == OrderProcessingMode.UNDECIDED) {
+                throw new InvalidOrderException(
+                        "Choose Manual or Simulated.");
             }
 
             try {
                 order.setProcessingMode(mode);
                 order.setStatus(OrderStatus.CONFIRMED);
-            } catch (IllegalStateException | IllegalArgumentException ex) {
+
+            } catch (IllegalStateException
+                    | IllegalArgumentException ex) {
                 throw new InvalidOrderException(ex.getMessage());
             }
 
             if (mode == OrderProcessingMode.SIMULATED) {
                 simulationService.start(order);
             }
+
             return order;
         }
     }
 
-    public Order updateStatus(int orderId, OrderStatus newStatus)
+    public Order updateStatus(
+            int orderId, OrderStatus newStatus)
             throws InvalidOrderException {
+
         synchronized (database) {
+
             Order order = orderRepository.findById(orderId);
+
             if (order == null) {
                 throw new InvalidOrderException("Order not found.");
             }
+
             if (newStatus == null) {
                 throw new InvalidOrderException("Choose a status.");
             }
-            if (order.getProcessingMode() != OrderProcessingMode.MANUAL) {
-                throw new InvalidOrderException("This order is not in Manual Mode.");
+
+            if (order.getProcessingMode()
+                    != OrderProcessingMode.MANUAL) {
+                throw new InvalidOrderException(
+                        "This order is not in Manual Mode.");
             }
 
             OrderStatus current = order.getStatus();
+
             boolean valid =
-                    (current == OrderStatus.CONFIRMED && newStatus == OrderStatus.PREPARING)
-                            || (current == OrderStatus.PREPARING && newStatus == OrderStatus.READY);
+                    (current == OrderStatus.CONFIRMED
+                            && newStatus == OrderStatus.PREPARING)
+                    ||
+                    (current == OrderStatus.PREPARING
+                            && newStatus == OrderStatus.READY);
+
             if (!valid) {
-                throw new InvalidOrderException("Manager cannot perform this transition.");
+                throw new InvalidOrderException(
+                        "Manager cannot perform this transition.");
             }
 
-            long elapsed = System.nanoTime() - order.getLastStatusChangeTime();
+            long elapsed = System.nanoTime()
+                    - order.getLastStatusChangeTime();
+
             if (elapsed < simulationService.getStepDelayNanos()) {
                 throw new InvalidOrderException(
                         "Please wait before moving to the next stage.");
@@ -228,6 +404,7 @@ public class OrderService {
 
             try {
                 order.setStatus(newStatus);
+
             } catch (IllegalStateException ex) {
                 throw new InvalidOrderException(ex.getMessage());
             }
@@ -235,46 +412,70 @@ public class OrderService {
             if (newStatus == OrderStatus.READY) {
                 simulationService.startDeliveryAfterReady(order);
             }
+
             return order;
         }
     }
 
-    public Order cancelOrder(int orderId) throws InvalidOrderException {
+    public Order cancelOrder(int orderId)
+            throws InvalidOrderException {
+
         synchronized (database) {
+
             Order order = orderRepository.findById(orderId);
+
             if (order == null) {
                 throw new InvalidOrderException("Order not found.");
             }
+
             if (order.getStatus() == OrderStatus.CANCELLED) {
-                throw new InvalidOrderException("Order is already cancelled.");
+                throw new InvalidOrderException(
+                        "Order is already cancelled.");
             }
+
             if (order.getStatus() != OrderStatus.PENDING) {
-                throw new InvalidOrderException("Only pending orders can be cancelled.");
+                throw new InvalidOrderException(
+                        "Only pending orders can be cancelled.");
             }
+
             order.setStatus(OrderStatus.CANCELLED);
             return order;
         }
     }
 
-    private OrderItem createOrderItem(int restaurantId, int menuItemId, Integer quantity)
+    private OrderItem createOrderItem(
+            int restaurantId, int menuItemId, Integer quantity)
             throws InvalidOrderException {
-        MenuItem menuItem = menuItemRepository.findById(menuItemId);
+
+        MenuItem menuItem =
+                menuItemRepository.findById(menuItemId);
+
         if (menuItem == null) {
-            throw new InvalidOrderException("Menu item " + menuItemId + " does not exist.");
+            throw new InvalidOrderException(
+                    "Menu item " + menuItemId + " does not exist.");
         }
+
         if (menuItem.getRestaurantId() != restaurantId) {
             throw new InvalidOrderException(
-                    "'" + menuItem.getName() + "' is not from this restaurant.");
+                    "'" + menuItem.getName()
+                            + "' is not from this restaurant.");
         }
+
         if (!menuItem.isAvailable()) {
-            throw new InvalidOrderException("'" + menuItem.getName() + "' is not available.");
+            throw new InvalidOrderException(
+                    "'" + menuItem.getName() + "' is not available.");
         }
+
         if (quantity == null || quantity <= 0) {
             throw new InvalidOrderException(
                     "Invalid quantity for '" + menuItem.getName() + "'.");
         }
-        return new OrderItem(menuItem.getId(), menuItem.getName(),
-                quantity, menuItem.getPrice());
+
+        return new OrderItem(
+                menuItem.getId(),
+                menuItem.getName(),
+                quantity,
+                menuItem.getPrice());
     }
 
     public NotificationService getNotificationService() {
