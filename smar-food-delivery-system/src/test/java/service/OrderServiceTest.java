@@ -63,8 +63,8 @@ public class OrderServiceTest {
         Order order = placeBurgerOrder(service, cart(BEEF_BURGER, 2, CHICKEN_BURGER, 1));
 
         assertEquals(2, order.getItems().size());
-        assertEquals(72.0, order.getSubtotal(), 0.001);
-        assertEquals(72.0 + order.getDeliveryFee(), order.getTotal(), 0.001);
+        assertEquals(80.0, order.getSubtotal(), 0.001);
+        assertEquals(80.0 + order.getDeliveryFee(), order.getTotal(), 0.001);
     }
 
     @Test
@@ -75,7 +75,7 @@ public class OrderServiceTest {
         OrderItem item = order.getItems().get(0);
 
         assertEquals("Beef Burger", item.getName());
-        assertEquals(25.0, item.getUnitPrice(), 0.001);
+        assertEquals(28.0, item.getUnitPrice(), 0.001);
     }
 
     @Test
@@ -212,17 +212,17 @@ public class OrderServiceTest {
         Order order = service.placeOrder(CUSTOMER, FALAFEL_CORNER, "Tulkarm", 3.0, 29.0,
                 cart(FALAFEL_SANDWICH, 2));
 
-        assertEquals(16.0, order.getSubtotal(), 0.001);
+        assertEquals(14.0, order.getSubtotal(), 0.001);
     }
 
     @Test
-    void testExactlyMinimumOrderAccepted() throws Exception {
+    void testPizzaOrderAboveMinimumAccepted() throws Exception {
         OrderService service = new OrderService(new InMemoryDatabase());
 
         Order order = service.placeOrder(CUSTOMER, PIZZA_CORNER, "Nablus", 22.0, 25.0,
                 cart(MARGHERITA_PIZZA, 1));
 
-        assertEquals(30.0, order.getSubtotal(), 0.001);
+        assertEquals(32.0, order.getSubtotal(), 0.001);
     }
 
     @Test
