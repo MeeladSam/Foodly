@@ -1,3 +1,4 @@
+
 package persistence;
 
 import domain.User;
@@ -11,12 +12,41 @@ public class UserRepository {
     }
 
     public User findByEmail(String email) {
+        if (email == null) {
+            return null;
+        }
+
         for (User user : database.getUsers()) {
-            if (user.getEmail().equals(email)) {
+            if (user.getEmail().equalsIgnoreCase(email)) {
                 return user;
             }
         }
 
         return null;
+    }
+
+    public User createCustomer(
+            String name, String email, String password) {
+
+        synchronized (database) {
+
+            if (findByEmail(email) != null) {
+                throw new IllegalArgumentException(
+                    "Email is already registered.");
+            }
+
+            int nextId = database.getUsers()
+                .stream()
+                .mapToInt(User::getId)
+                .max()
+                .orElse(0) + 1;
+
+            User user = new User(
+                nextId, name, email, password, "Customer");
+
+            database.getUsers().add(user);
+
+            return user;
+        }
     }
 }

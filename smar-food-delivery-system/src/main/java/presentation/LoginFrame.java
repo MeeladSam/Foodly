@@ -1,3 +1,4 @@
+
 package presentation;
 
 import domain.User;
@@ -10,7 +11,7 @@ import java.awt.geom.RoundRectangle2D;
 import java.net.URL;
 
 /**
- * Displays the Foodly login screen.
+ * Foodly login screen.
  */
 public class LoginFrame extends JFrame {
 
@@ -23,7 +24,6 @@ public class LoginFrame extends JFrame {
     private JButton loginButton;
 
     public LoginFrame() {
-
         setTitle("Foodly | Login");
         setSize(950, 520);
         setMinimumSize(new Dimension(800, 450));
@@ -39,7 +39,7 @@ public class LoginFrame extends JFrame {
         JPanel form = new JPanel();
         form.setOpaque(false);
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.setPreferredSize(new Dimension(350, 315));
+        form.setPreferredSize(new Dimension(350, 375));
 
         JLabel welcome = new JLabel("Welcome back!");
         welcome.setFont(new Font("SansSerif", Font.BOLD, 27));
@@ -69,7 +69,9 @@ public class LoginFrame extends JFrame {
                 );
 
                 g2.setColor(ORANGE);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+                g2.fillRoundRect(
+                    0, 0, getWidth(), getHeight(), 16, 16
+                );
                 g2.dispose();
 
                 super.paintComponent(g);
@@ -77,50 +79,43 @@ public class LoginFrame extends JFrame {
         };
 
         loginButton.setForeground(Color.WHITE);
-        loginButton.setFont(new Font("SansSerif", Font.BOLD, 15));
+        loginButton.setFont(
+            new Font("SansSerif", Font.BOLD, 15)
+        );
         loginButton.setContentAreaFilled(false);
         loginButton.setBorderPainted(false);
         loginButton.setFocusPainted(false);
         loginButton.setMaximumSize(new Dimension(350, 46));
         loginButton.setAlignmentX(Component.RIGHT_ALIGNMENT);
-        loginButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        loginButton.setCursor(
+            new Cursor(Cursor.HAND_CURSOR)
+        );
 
-        loginButton.addActionListener(e -> {
-            String email = emailField.getText().trim();
-            String password = new String(passwordField.getPassword());
+        loginButton.addActionListener(e -> login());
 
-            if (email.isEmpty() || password.isEmpty()) {
-                JOptionPane.showMessageDialog(this,
-                    "Please enter your email and password.",
-                    "Missing Information",
-                    JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            
-            AuthService auth = new AuthService();
-            User user = auth.login(email, password);
+        // REGISTER LINK
+        JButton registerButton =
+            new JButton("Don't have an account? Register");
 
-            if (user != null) {
+        registerButton.setForeground(DARK_GREEN);
+        registerButton.setFont(
+            new Font("SansSerif", Font.BOLD, 13)
+        );
+        registerButton.setContentAreaFilled(false);
+        registerButton.setBorderPainted(false);
+        registerButton.setFocusPainted(false);
+        registerButton.setCursor(
+            new Cursor(Cursor.HAND_CURSOR)
+        );
+        registerButton.setAlignmentX(
+            Component.RIGHT_ALIGNMENT
+        );
 
-                if ("Customer".equals(user.getRole())) {
-                    new CustomerHomeFrame(user).setVisible(true);
-
-                } else if ("Manager".equals(user.getRole())) {
-                    new ManagerHomeFrame(user).setVisible(true);
-
-                } else {
-                    JOptionPane.showMessageDialog(this, "Unknown user role.");
-                    return;
-                }
-
-                dispose();
-
-            } else {
-                JOptionPane.showMessageDialog(this,
-                    "Invalid email or password.");
-            }
+        registerButton.addActionListener(e -> {
+            new RegisterFrame().setVisible(true);
+            dispose();
         });
-        
+
         form.add(welcome);
         form.add(Box.createVerticalStrut(8));
         form.add(subtitle);
@@ -137,31 +132,51 @@ public class LoginFrame extends JFrame {
         form.add(Box.createVerticalStrut(24));
 
         form.add(loginButton);
+        form.add(Box.createVerticalStrut(14));
+        form.add(registerButton);
 
         leftPanel.add(form);
 
-        // RIGHT SIDE: Foodly branding and burger image
-        JPanel rightPanel = new JPanel(new BorderLayout(0, 18));
+        // RIGHT SIDE: Foodly branding
+        JPanel rightPanel = new JPanel(
+            new BorderLayout(0, 18)
+        );
         rightPanel.setBackground(DARK_GREEN);
-        rightPanel.setBorder(new EmptyBorder(20, 20, 20, 20));
+        rightPanel.setBorder(
+            new EmptyBorder(20, 20, 20, 20)
+        );
 
         JPanel header = new JPanel();
         header.setOpaque(false);
-        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        header.setLayout(
+            new BoxLayout(header, BoxLayout.Y_AXIS)
+        );
 
         JLabel logo = new JLabel("FOODLY.");
-        logo.setFont(new Font("SansSerif", Font.BOLD, 15));
+        logo.setFont(
+            new Font("SansSerif", Font.BOLD, 15)
+        );
         logo.setForeground(new Color(255, 196, 106));
         logo.setAlignmentX(Component.RIGHT_ALIGNMENT);
 
-        JLabel headline = new JLabel("Craving something delicious?");
-        headline.setFont(new Font("SansSerif", Font.BOLD, 21));
+        JLabel headline = new JLabel(
+            "Craving something delicious?"
+        );
+        headline.setFont(
+            new Font("SansSerif", Font.BOLD, 21)
+        );
         headline.setForeground(Color.WHITE);
         headline.setAlignmentX(Component.RIGHT_ALIGNMENT);
 
-        JLabel tagline = new JLabel("Your favorite meals, just a few clicks away.");
-        tagline.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        tagline.setForeground(new Color(215, 233, 223));
+        JLabel tagline = new JLabel(
+            "Your favorite meals, just a few clicks away."
+        );
+        tagline.setFont(
+            new Font("SansSerif", Font.PLAIN, 13)
+        );
+        tagline.setForeground(
+            new Color(215, 233, 223)
+        );
         tagline.setAlignmentX(Component.RIGHT_ALIGNMENT);
 
         header.add(logo);
@@ -172,18 +187,23 @@ public class LoginFrame extends JFrame {
 
         rightPanel.add(header, BorderLayout.NORTH);
 
-        // Load image from src/main/resources/Burger.jfif
-        URL imageURL = getClass().getResource("/Burger.jfif");
+        URL imageURL = getClass().getResource(
+            "/Burger.jfif"
+        );
 
         if (imageURL != null) {
-            Image image = new ImageIcon(imageURL).getImage();
+            Image image = new ImageIcon(
+                imageURL
+            ).getImage();
 
             JPanel imagePanel = new JPanel() {
                 @Override
                 protected void paintComponent(Graphics g) {
                     super.paintComponent(g);
 
-                    Graphics2D g2 = (Graphics2D) g.create();
+                    Graphics2D g2 =
+                        (Graphics2D) g.create();
+
                     g2.setRenderingHint(
                         RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON
@@ -192,13 +212,16 @@ public class LoginFrame extends JFrame {
                     int w = getWidth();
                     int h = getHeight();
 
-                    g2.setClip(new RoundRectangle2D.Double(
-                        0, 0, w, h, 20, 20
-                    ));
+                    g2.setClip(
+                        new RoundRectangle2D.Double(
+                            0, 0, w, h, 20, 20
+                        )
+                    );
 
-                    // Fill the area without stretching the image
-                    int imageWidth = image.getWidth(null);
-                    int imageHeight = image.getHeight(null);
+                    int imageWidth =
+                        image.getWidth(null);
+                    int imageHeight =
+                        image.getHeight(null);
 
                     if (imageWidth > 0 && imageHeight > 0) {
                         double scale = Math.max(
@@ -206,8 +229,10 @@ public class LoginFrame extends JFrame {
                             (double) h / imageHeight
                         );
 
-                        int newW = (int) (imageWidth * scale);
-                        int newH = (int) (imageHeight * scale);
+                        int newW =
+                            (int) (imageWidth * scale);
+                        int newH =
+                            (int) (imageHeight * scale);
 
                         g2.drawImage(
                             image,
@@ -224,34 +249,89 @@ public class LoginFrame extends JFrame {
             };
 
             imagePanel.setOpaque(false);
-            rightPanel.add(imagePanel, BorderLayout.CENTER);
+            rightPanel.add(
+                imagePanel, BorderLayout.CENTER
+            );
 
         } else {
-            JLabel error = new JLabel("Burger.jfif not found");
+            JLabel error = new JLabel(
+                "Burger.jfif not found"
+            );
             error.setForeground(Color.WHITE);
-            rightPanel.add(error, BorderLayout.CENTER);
+            rightPanel.add(
+                error, BorderLayout.CENTER
+            );
         }
 
         mainPanel.add(rightPanel);
         mainPanel.add(leftPanel);
 
         add(mainPanel);
+
+        getRootPane().setDefaultButton(loginButton);
+    }
+
+    private void login() {
+        String email = emailField.getText().trim();
+        String password = new String(
+            passwordField.getPassword()
+        );
+
+        if (email.isEmpty() || password.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Please enter your email and password.",
+                "Missing Information",
+                JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
+
+        AuthService auth = new AuthService();
+        User user = auth.login(email, password);
+
+        if (user != null) {
+            if ("Customer".equals(user.getRole())) {
+                new CustomerHomeFrame(user)
+                    .setVisible(true);
+
+            } else if ("Manager".equals(user.getRole())) {
+                new ManagerHomeFrame(user)
+                    .setVisible(true);
+
+            } else {
+                JOptionPane.showMessageDialog(
+                    this, "Unknown user role."
+                );
+                return;
+            }
+
+            dispose();
+
+        } else {
+            JOptionPane.showMessageDialog(
+                this,
+                "Invalid email or password."
+            );
+        }
     }
 
     private JLabel createLabel(String text) {
         JLabel label = new JLabel(text);
-        label.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        label.setFont(
+            new Font("SansSerif", Font.PLAIN, 13)
+        );
         label.setForeground(DARK_GREEN);
         label.setAlignmentX(Component.RIGHT_ALIGNMENT);
         return label;
     }
 
     private JPanel createInputBox(JTextField field) {
-
         JPanel panel = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
+                Graphics2D g2 =
+                    (Graphics2D) g.create();
 
                 g2.setRenderingHint(
                     RenderingHints.KEY_ANTIALIASING,
@@ -259,24 +339,46 @@ public class LoginFrame extends JFrame {
                 );
 
                 g2.setColor(Color.WHITE);
-                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+                g2.fillRoundRect(
+                    0, 0,
+                    getWidth() - 1,
+                    getHeight() - 1,
+                    14, 14
+                );
 
-                g2.setColor(new Color(224, 224, 224));
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+                g2.setColor(
+                    new Color(224, 224, 224)
+                );
+                g2.drawRoundRect(
+                    0, 0,
+                    getWidth() - 1,
+                    getHeight() - 1,
+                    14, 14
+                );
 
                 g2.dispose();
             }
         };
 
         panel.setOpaque(false);
-        panel.setBorder(new EmptyBorder(0, 12, 0, 12));
-        panel.setPreferredSize(new Dimension(350, 44));
-        panel.setMaximumSize(new Dimension(350, 44));
-        panel.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        panel.setBorder(
+            new EmptyBorder(0, 12, 0, 12)
+        );
+        panel.setPreferredSize(
+            new Dimension(350, 44)
+        );
+        panel.setMaximumSize(
+            new Dimension(350, 44)
+        );
+        panel.setAlignmentX(
+            Component.RIGHT_ALIGNMENT
+        );
 
         field.setOpaque(false);
         field.setBorder(null);
-        field.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        field.setFont(
+            new Font("SansSerif", Font.PLAIN, 14)
+        );
 
         panel.add(field, BorderLayout.CENTER);
         return panel;

@@ -19,7 +19,7 @@
 <sonar.host.url>https://sonarcloud.io</sonar.host.url>
 <sonar.coverage.jacoco.xmlReportPaths>target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
 <sonar.coverage.exclusions>**/presentation/**</sonar.coverage.exclusions>
-
+<sonar.cpd.exclusions>**/presentation/**</sonar.cpd.exclusions>
              
     </properties>
 
