@@ -1,0 +1,32 @@
+
+name: FDS CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: smar-food-delivery-system
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 23
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '23'
+          cache: maven
+          cache-dependency-path: smar-food-delivery-system/pom.xml
+
+      - name: Build and Test
+        run: mvn -B clean verify
