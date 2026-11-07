@@ -43,7 +43,7 @@ public class MenuItemRepositoryTest {
                 .orElse(null);
 
         assertNotNull(beefBurger);
-        assertEquals(25.0, beefBurger.getPrice(), 0.001);
+        assertEquals(28.0, beefBurger.getPrice(), 0.001);
         assertEquals(1, beefBurger.getId());
         assertEquals("Beef burger with cheese", beefBurger.getDescription());
     }

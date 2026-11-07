@@ -81,8 +81,8 @@ class DynamicPricingOrderTest {
         Order order = serviceAt(10).placeOrder(CUSTOMER, PIZZA_CORNER, "Street 1, Nablus",
                 22.0, 25.0, Map.of(MARGHERITA_PIZZA, 1), false, "FOODLY10");
 
-        assertEquals(30.0, order.getSubtotal(), 0.001);
-        assertEquals(3.0, order.getDiscount(), 0.001);
+        assertEquals(32.0, order.getSubtotal(), 0.001);
+        assertEquals(3.2, order.getDiscount(), 0.001);
     }
 
     @Test

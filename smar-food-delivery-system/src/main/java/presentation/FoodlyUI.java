@@ -41,7 +41,6 @@ public final class FoodlyUI {
 
     public static JLabel label(
             String text, int size, boolean bold, Color color) {
-
         JLabel result = new JLabel(text);
         result.setFont(font(size, bold));
         result.setForeground(color);
@@ -71,12 +70,9 @@ public final class FoodlyUI {
         }
 
         BufferedImage result = null;
-
-        URL url = FoodlyUI.class.getResource(
-                "/images/" + filename);
+        URL url = FoodlyUI.class.getResource("/images/" + filename);
 
         if (url != null) {
-        	System.out.println("Image: " + filename + " -> " + url);
             try {
                 result = ImageIO.read(url);
             } catch (IOException ignored) {
@@ -89,64 +85,136 @@ public final class FoodlyUI {
     }
 
     public static String restaurantImage(String name) {
-        String value = safe(name).toLowerCase(Locale.ROOT);
+        String value = safe(name).trim().toLowerCase(Locale.ROOT);
 
-        if (value.contains("pizza") || value.contains("pasta")) {
-            return "pizza.jpg";
+        switch (value) {
+            case "burger house":
+                return "restaurant-burger.jpg";
+            case "pizza corner":
+                return "restaurant-pizza.jpg";
+            case "chicken spot":
+                return "restaurant-chicken.jpg";
+            case "shawarma station":
+                return "restaurant-shawarma.jpg";
+            case "chicken kingdom":
+                return "restaurant-fried-chicken.jpg";
+            case "pasta garden":
+                return "restaurant-pasta.jpg";
+            case "falafel corner":
+                return "restaurant-falafel.jpg";
+            case "grill masters":
+                return "restaurant-grill.jpg";
+            case "sweet spot":
+                return "restaurant-dessert.jpg";
+            case "sushi house":
+                return "restaurant-sushi.jpg";
+            default:
+                return "hero.jpg";
         }
-
-        if (value.contains("burger")) {
-            return "burger.jpg";
-        }
-
-        return "hero.jpg";
     }
 
     public static String menuImage(String name) {
-        String value = safe(name).toLowerCase(Locale.ROOT);
-
-        if (value.contains("pizza") ||
-                value.contains("pepperoni") ||
-                value.contains("margherita")) {
-            return "pizza.jpg";
-        }
+        String value = safe(name).trim().toLowerCase(Locale.ROOT);
 
         if (value.contains("burger")) {
-            return "burger-closeup.jpg";
+            return "food-burger.jpg";
+        }
+        if (value.contains("pizza")) {
+            return "food-pizza.jpg";
+        }
+        if (value.contains("shawarma")) {
+            return "food-shawarma.jpg";
+        }
+        if (value.contains("falafel")) {
+            return "food-falafel.jpg";
+        }
+        if (value.contains("hummus") || value.contains("musabaha")) {
+            return "food-hummus.jpg";
+        }
+        if (value.contains("foul")) {
+            return "food-foul.jpg";
+        }
+        if (value.contains("kebab") || value.contains("kofta")) {
+            return "food-kebab.jpg";
+        }
+        if (value.contains("mixed grill") || value.contains("bbq")) {
+            return "food-mixed-grill.jpg";
+        }
+        if (value.contains("tawook")) {
+            return "food-tawook.jpg";
+        }
+        if (value.contains("lamb chops")) {
+            return "food-lamb.jpg";
+        }
+        if (value.contains("sushi") || value.contains("roll")
+                || value.contains("tempura")) {
+            return "food-sushi.jpg";
+        }
+        if (value.contains("waffle")) {
+            return "food-waffle.jpg";
+        }
+        if (value.contains("crepe")) {
+            return "food-crepe.jpg";
+        }
+        if (value.contains("cheesecake")) {
+            return "food-cheesecake.jpg";
+        }
+        if (value.contains("brownie")) {
+            return "food-brownie.jpg";
+        }
+        if (value.contains("milkshake")) {
+            return "food-milkshake.jpg";
+        }
+        if (value.contains("pancakes")) {
+            return "food-pancakes.jpg";
+        }
+        if (value.contains("lasagna")) {
+            return "food-lasagna.jpg";
+        }
+        if (value.contains("mac and cheese")) {
+            return "food-mac-cheese.jpg";
+        }
+        if (value.contains("pasta") || value.contains("penne")) {
+            return "food-pasta.jpg";
+        }
+        if (value.contains("chicken") || value.contains("zinger")
+                || value.contains("wings") || value.contains("strips")) {
+            return "food-chicken.jpg";
         }
 
         return "hero.jpg";
     }
 
-    public static void paintCover(
-            Graphics2D g, BufferedImage img,
-            int x, int y, int w, int h) {
 
-        if (img == null || w <= 0 || h <= 0) {
-            return;
-        }
+public static void paintCover(
+        Graphics2D g, BufferedImage img,
+        int x, int y, int w, int h) {
 
-        double scale = Math.max(
-                w / (double) img.getWidth(),
-                h / (double) img.getHeight());
-
-        int scaledWidth =
-                (int) Math.ceil(img.getWidth() * scale);
-
-        int scaledHeight =
-                (int) Math.ceil(img.getHeight() * scale);
-
-        g.drawImage(
-                img,
-                x + (w - scaledWidth) / 2,
-                y + (h - scaledHeight) / 2,
-                scaledWidth,
-                scaledHeight,
-                null);
+    if (img == null || w <= 0 || h <= 0) {
+        return;
     }
 
-    public static class Surface extends JPanel {
+    double scale = Math.min(
+            w / (double) img.getWidth(),
+            h / (double) img.getHeight());
 
+    int scaledWidth =
+            (int) Math.round(img.getWidth() * scale);
+
+    int scaledHeight =
+            (int) Math.round(img.getHeight() * scale);
+
+    g.drawImage(
+            img,
+            x + (w - scaledWidth) / 2,
+            y + (h - scaledHeight) / 2,
+            scaledWidth,
+            scaledHeight,
+            null);
+}
+
+
+    public static class Surface extends JPanel {
         private final Color background;
         private final int radius;
         private final boolean outlined;
@@ -185,7 +253,6 @@ public final class FoodlyUI {
     }
 
     public static class Photo extends JComponent {
-
         private final String filename;
         private final int radius;
 
@@ -219,15 +286,12 @@ public final class FoodlyUI {
                     w, h, GREEN));
 
             g.fillRect(0, 0, w, h);
-
             paintCover(g, image(filename), 0, 0, w, h);
-
             g.dispose();
         }
     }
 
     public static class Button extends JButton {
-
         private final Color normal;
         private boolean hovered;
 
@@ -288,7 +352,6 @@ public final class FoodlyUI {
     }
 
     public static class SearchField extends JTextField {
-
         private final String placeholder;
 
         public SearchField(String placeholder) {

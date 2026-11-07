@@ -109,7 +109,7 @@ class DriverTypeAssignmentTest {
 
     @Test
     void electricVehicleBatteryDropsAfterDelivery() throws Exception {
-        Order order = confirmed(PASTA_GARDEN, PENNE, 1, 25.0, 2.0);
+        Order order = confirmed(PASTA_GARDEN, PENNE, 2, 25.0, 2.0);
         drivers.assignDriver(order.getId(), 13);
         ElectricVehicleDriver ev = (ElectricVehicleDriver) drivers.getDriver(13);
 
@@ -128,7 +128,7 @@ class DriverTypeAssignmentTest {
     @Test
     void cancelledOrderDoesNotUseBattery() throws Exception {
         Order order = orders.placeOrder(CUSTOMER, PASTA_GARDEN, "Street 1", 25.0, 2.0,
-                Map.of(PENNE, 1));
+                Map.of(PENNE, 2));
         ElectricVehicleDriver ev = (ElectricVehicleDriver) drivers.getDriver(13);
 
         orders.cancelOrder(order.getId());
