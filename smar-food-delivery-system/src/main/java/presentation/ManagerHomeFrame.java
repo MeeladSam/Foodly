@@ -129,7 +129,7 @@ public class ManagerHomeFrame extends JFrame {
             dialog.setVisible(true);
 
         } catch (Exception ex) {
-            ex.printStackTrace();
+      
 
             JOptionPane.showMessageDialog(
                 this,
