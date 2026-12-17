@@ -42,28 +42,7 @@ public class DriverAssignmentService {
 
         synchronized (database) {
 
-            Order order = orderRepository.findById(orderId);
-
-            if (order == null) {
-                throw new InvalidOrderException(
-                    "Order not found."
-                );
-            }
-
-            if (order.getStatus() != OrderStatus.CONFIRMED
-                    && order.getStatus() != OrderStatus.PREPARING
-                    && order.getStatus() != OrderStatus.READY) {
-
-                throw new InvalidOrderException(
-                    "Driver can only be assigned to a confirmed, preparing, or ready order."
-                );
-            }
-
-            if (order.getAssignedDriverId() != null) {
-                throw new InvalidOrderException(
-                    "Order already has an assigned driver."
-                );
-            }
+            Order order = getAssignableOrder(orderId);
 
             Driver driver = driverRepository.findById(driverId);
 
@@ -114,28 +93,7 @@ public class DriverAssignmentService {
 
         synchronized (database) {
 
-            Order order = orderRepository.findById(orderId);
-
-            if (order == null) {
-                throw new InvalidOrderException(
-                    "Order not found."
-                );
-            }
-
-            if (order.getStatus() != OrderStatus.CONFIRMED
-                    && order.getStatus() != OrderStatus.PREPARING
-                    && order.getStatus() != OrderStatus.READY) {
-
-                throw new InvalidOrderException(
-                    "Driver can only be assigned to a confirmed, preparing, or ready order."
-                );
-            }
-
-            if (order.getAssignedDriverId() != null) {
-                throw new InvalidOrderException(
-                    "Order already has an assigned driver."
-                );
-            }
+            Order order = getAssignableOrder(orderId);
 
             Restaurant restaurant =
                 restaurantRepository.findById(
@@ -167,6 +125,33 @@ public class DriverAssignmentService {
             return assignDriver(orderId, selected.getId());
         }
     }
+
+    private Order getAssignableOrder(int orderId)
+            throws InvalidOrderException {
+
+        Order order = orderRepository.findById(orderId);
+
+        if (order == null) {
+            throw new InvalidOrderException("Order not found.");
+        }
+
+        if (order.getStatus() != OrderStatus.CONFIRMED
+                && order.getStatus() != OrderStatus.PREPARING
+                && order.getStatus() != OrderStatus.READY) {
+            throw new InvalidOrderException(
+                "Driver can only be assigned to a confirmed, preparing, or ready order."
+            );
+        }
+
+        if (order.getAssignedDriverId() != null) {
+            throw new InvalidOrderException(
+                "Order already has an assigned driver."
+            );
+        }
+
+        return order;
+    }
+
 
     public Driver getDriver(int driverId) {
         return driverRepository.findById(driverId);
