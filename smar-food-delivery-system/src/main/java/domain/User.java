@@ -4,7 +4,7 @@ public class User {
 
     private int id;
     private String name;
-    private String email;
+    private Email email;
     private String password;
     private String role;
 
@@ -12,7 +12,7 @@ public class User {
                 String password, String role) {
         this.id = id;
         this.name = name;
-        this.email = email;
+        this.email = new Email(email);
         this.password = password;
         this.role = role;
     }
@@ -26,7 +26,11 @@ public class User {
     }
 
     public String getEmail() {
-        return email;
+        return email.value();
+    }
+
+    public boolean matchesEmail(String candidate) {
+        return email.matchesIgnoreCase(candidate);
     }
 
     public String getPassword() {
@@ -42,7 +46,7 @@ public class User {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = new Email(email);
     }
 
     public void setPassword(String password) {

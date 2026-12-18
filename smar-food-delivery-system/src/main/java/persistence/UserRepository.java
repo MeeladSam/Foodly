@@ -17,7 +17,7 @@ public class UserRepository {
         }
 
         for (User user : database.getUsers()) {
-            if (user.getEmail().equalsIgnoreCase(email)) {
+            if (user.matchesEmail(email)) {
                 return user;
             }
         }

@@ -1,11 +1,11 @@
 
 package service;
 
+import domain.Email;
 import domain.User;
 import persistence.InMemoryDatabase;
 import persistence.UserRepository;
 
-import java.util.Locale;
 
 public class AuthService {
 
@@ -43,12 +43,7 @@ public class AuthService {
                 "Please enter your full name.");
         }
 
-        if (email == null ||
-            !email.trim().matches(
-                "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
-            throw new IllegalArgumentException(
-                "Please enter a valid email.");
-        }
+        Email validatedEmail = Email.forRegistration(email);
 
         if (password == null || password.length() < 8) {
             throw new IllegalArgumentException(
@@ -57,7 +52,7 @@ public class AuthService {
 
         return userRepository.createCustomer(
             name.trim(),
-            email.trim().toLowerCase(Locale.ROOT),
+            validatedEmail.value(),
             password
         );
     }
