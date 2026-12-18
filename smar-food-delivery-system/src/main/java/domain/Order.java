@@ -8,7 +8,7 @@ import observer.DriverAssignmentObserver;
 
 public class Order {
 
-    private int id;
+    private volatile int id;
     private final int customerId;
     private final int restaurantId;
     private final String deliveryAddress;
@@ -19,10 +19,10 @@ public class Order {
     private OrderProcessingMode processingMode = OrderProcessingMode.UNDECIDED;
     private long lastStatusChangeTime = System.nanoTime();
     private volatile OrderStatus status;
-    private Integer assignedDriverId;
-    private double deliveryFee;
-    private double discount;
-    private boolean express;
+    private volatile Integer assignedDriverId;
+    private volatile double deliveryFee;
+    private volatile double discount;
+    private volatile boolean express;
 
     private final List<OrderStatusObserver> observers =
             new ArrayList<>();
