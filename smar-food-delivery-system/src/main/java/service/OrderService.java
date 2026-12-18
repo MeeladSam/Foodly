@@ -23,7 +23,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-
+import domain.User;
+import persistence.UserRepository;
 public class OrderService {
 
     private final InMemoryDatabase database;
@@ -204,8 +205,13 @@ public class OrderService {
 
             registerOrderObservers(savedOrder);
 
-            notificationService.notifyOrderPlaced(savedOrder);
-        }
+            User customer =
+                    new UserRepository(database).findById(customerId);
+
+            String recipient =
+                    customer == null ? null : customer.getEmail();
+
+            notificationService.notifyOrderPlaced(savedOrder, recipient);        }
 
         return savedOrder;
     }

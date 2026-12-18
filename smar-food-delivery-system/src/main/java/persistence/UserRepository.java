@@ -49,4 +49,19 @@ public class UserRepository {
             return user;
         }
     }
+    
+    public User findById(int id) {
+
+        synchronized (database) {
+
+            for (User user : database.getUsers()) {
+
+                if (user.getId() == id) {
+                    return user;
+                }
+            }
+
+            return null;
+        }
+    }
 }
