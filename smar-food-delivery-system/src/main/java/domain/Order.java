@@ -42,7 +42,7 @@ public class Order {
         this.assignedDriverId = null;
     }
 
-    public int getId() {
+    public synchronized int getId() {
         return id;
     }
 
@@ -82,7 +82,7 @@ public class Order {
         return items;
     }
 
-    public OrderStatus getStatus() {
+    public synchronized OrderStatus getStatus() {
         return status;
     }
 
@@ -134,7 +134,7 @@ public class Order {
         }
     }
 
-    public Integer getAssignedDriverId() {
+    public synchronized Integer getAssignedDriverId() {
         return assignedDriverId;
     }
 
@@ -186,7 +186,7 @@ public class Order {
         return subtotal;
     }
 
-    public double getDeliveryFee() {
+    public synchronized double getDeliveryFee() {
         return deliveryFee;
     }
 
@@ -203,7 +203,7 @@ public class Order {
         this.deliveryFee = deliveryFee;
     }
 
-    public double getDiscount() {
+    public synchronized double getDiscount() {
         return discount;
     }
 
@@ -230,7 +230,7 @@ public class Order {
         this.express = quote.isExpress();
     }
 
-    public double getTotal() {
+    public synchronized double getTotal() {
         return getSubtotal() - discount + deliveryFee;
     }
     
