@@ -65,7 +65,7 @@ public class SmtpEmailSender implements EmailSender {
             String subject,
             String body) {
 
-    	if (to == null || to.isBlank()) {
+    	if (to == null || to.isBlank() || !allowedRecipient.equalsIgnoreCase(to)) {
     	    return false;
     	}
         Properties properties = new Properties();
