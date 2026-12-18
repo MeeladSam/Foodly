@@ -23,7 +23,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-
+import domain.User;
+import persistence.UserRepository;
 public class OrderService {
 
     private final InMemoryDatabase database;
@@ -176,6 +177,49 @@ public class OrderService {
         deliveryPolicy.checkRestaurantAndAddress(
                 restaurant, deliveryAddress, deliveryX, deliveryY);
 
+        List<OrderItem> items = buildOrderItems(restaurantId, quantities);
+
+        Order order = createOrderByType(customerId, restaurantId, deliveryAddress,
+                deliveryX, deliveryY, items, express, scheduledTime);
+
+        deliveryPolicy.checkZoneAndMinimum(
+                restaurant, deliveryX, deliveryY, order.getSubtotal());
+
+        order.applyPricing(pricingService.quote(
+                restaurant, deliveryX, deliveryY,
+                order.getSubtotal(), express, promoCode));
+
+        double cash = cashGiven == null
+                ? order.getTotal() : cashGiven;
+
+        paymentService.validate(order, paymentMethod, cash);
+
+        Order savedOrder;
+
+        synchronized (database) {
+
+            savedOrder = orderRepository.save(order);
+
+            paymentService.processPayment(
+                    savedOrder, paymentMethod, cash);
+
+            registerOrderObservers(savedOrder);
+
+            User customer =
+                    new UserRepository(database).findById(customerId);
+
+            String recipient =
+                    customer == null ? null : customer.getEmail();
+
+            notificationService.notifyOrderPlaced(savedOrder, recipient);        }
+
+        return savedOrder;
+    }
+
+    private List<OrderItem> buildOrderItems(
+            int restaurantId, Map<Integer, Integer> quantities)
+            throws InvalidOrderException {
+
         if (quantities == null || quantities.isEmpty()) {
             throw new InvalidOrderException(
                     "Order must contain at least one item.");
@@ -188,6 +232,17 @@ public class OrderService {
             items.add(createOrderItem(
                     restaurantId, entry.getKey(), entry.getValue()));
         }
+
+        return items;
+    }
+
+    private Order createOrderByType(
+            int customerId, int restaurantId,
+            String deliveryAddress,
+            double deliveryX, double deliveryY,
+            List<OrderItem> items, boolean express,
+            LocalDateTime scheduledTime)
+            throws InvalidOrderException {
 
         Order order;
 
@@ -218,40 +273,18 @@ public class OrderService {
                     deliveryX, deliveryY, items);
         }
 
-        deliveryPolicy.checkZoneAndMinimum(
-                restaurant, deliveryX, deliveryY, order.getSubtotal());
+        return order;
+    }
 
-        order.applyPricing(pricingService.quote(
-                restaurant, deliveryX, deliveryY,
-                order.getSubtotal(), express, promoCode));
+    private void registerOrderObservers(Order savedOrder) {
+        savedOrder.addStatusObserver(
+                new PaymentLifecycleObserver(paymentService));
 
-        double cash = cashGiven == null
-                ? order.getTotal() : cashGiven;
+        savedOrder.addStatusObserver(notificationService);
+        savedOrder.addDriverAssignmentObserver(notificationService);
 
-        paymentService.validate(order, paymentMethod, cash);
-
-        Order savedOrder;
-
-        synchronized (database) {
-
-            savedOrder = orderRepository.save(order);
-
-            paymentService.processPayment(
-                    savedOrder, paymentMethod, cash);
-
-            savedOrder.addStatusObserver(
-                    new PaymentLifecycleObserver(paymentService));
-
-            savedOrder.addStatusObserver(notificationService);
-            savedOrder.addDriverAssignmentObserver(notificationService);
-
-            savedOrder.addStatusObserver(
-                    new DriverLifecycleObserver(database));
-
-            notificationService.notifyOrderPlaced(savedOrder);
-        }
-
-        return savedOrder;
+        savedOrder.addStatusObserver(
+                new DriverLifecycleObserver(database));
     }
 
     public PriceQuote quote(

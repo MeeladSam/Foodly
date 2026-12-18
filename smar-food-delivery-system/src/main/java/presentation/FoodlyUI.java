@@ -215,13 +215,13 @@ public static void paintCover(
 
 
     public static class Surface extends JPanel {
-        private final Color background;
+        private final Color surfaceBackground;
         private final int radius;
         private final boolean outlined;
 
         public Surface(Color background, int radius,
                        boolean outlined) {
-            this.background = background;
+            this.surfaceBackground = background;
             this.radius = radius;
             this.outlined = outlined;
             setOpaque(false);
@@ -235,7 +235,7 @@ public static void paintCover(
                     RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON);
 
-            g.setColor(background);
+            g.setColor(surfaceBackground);
             g.fillRoundRect(
                     0, 0, getWidth() - 1, getHeight() - 1,
                     radius, radius);

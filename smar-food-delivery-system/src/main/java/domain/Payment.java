@@ -19,7 +19,7 @@ public class Payment {
         this.status = PaymentStatus.PENDING;
     }
 
-    public int getId() {
+    public synchronized int getId() {
         return id;
     }
 
