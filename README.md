@@ -1,200 +1,200 @@
-# 🍔 Foodly
+# Foodly 🍔
 
-### Smart Food Delivery Management System — Phase 1
+**Smart Food Delivery Management System — Software Engineering | Phase 2**
 
-Foodly is a Java-based desktop application developed as part of the **Software Engineering course at An-Najah National University**.
+[![CI/CD](https://github.com/YazzAndMelad/SFDMSapp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YazzAndMelad/SFDMSapp/actions/workflows/ci.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=MeeladSam_SFDMSapp&metric=alert_status)](https://sonarcloud.io/project/overview?id=MeeladSam_SFDMSapp)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=MeeladSam_SFDMSapp&metric=coverage)](https://sonarcloud.io/project/overview?id=MeeladSam_SFDMSapp)
+![Java 23](https://img.shields.io/badge/Java-23-orange)
 
-The project aims to simulate a real-world food delivery platform by integrating restaurant browsing, customer orders, delivery management, payment processing, and administrative operations into a single application.
+Foodly is a Java desktop application that simulates a food delivery platform, from restaurant browsing and checkout to order management, driver assignment, payments and delivery tracking. It was developed for the Software Engineering course at **An-Najah National University** using Java Swing, layered architecture and object-oriented design patterns.
 
-Built using **Java 23 and Java Swing**, Foodly follows object-oriented design principles, a layered architecture, and established software design patterns to ensure maintainability, flexibility, and testability.
+## Features
 
-## 🚀 Key Features
+| Customer | Manager & delivery operations |
+| --- | --- |
+| Registration and login | Restaurant management |
+| Restaurant browsing, search and menus | Order confirmation and status management |
+| Shopping cart and checkout | Manual and simulated order processing |
+| Standard, express and scheduled orders | Automatic and manual driver assignment |
+| Cash payments, discounts and delivery fees | Driver availability and trip management |
+| Live order tracking and in-app notifications | Sales and system statistics |
 
-### 🛒 Customer
+Foodly also supports optional SMTP email notifications for customer registration, order placement and completed deliveries. The application includes demonstration data and uses shared in-memory storage; data is not persisted across application restarts.
 
-- Browse restaurants and explore their menus.
-- View food items, prices, and availability.
-- Manage shopping carts and place orders.
-- Track orders through different processing stages.
+## Business Rules
 
-### 🚗 Delivery Management
+- Customer registration requires a non-blank name, a valid email address and a password of at least eight characters.
+- An order must contain at least one available menu item from the selected restaurant, with a valid positive quantity.
+- The restaurant must be open, the delivery address must be valid, and the order must satisfy its delivery radius and minimum order value.
+- Scheduled orders must be placed for a time within the next 24 hours.
+- The order lifecycle follows: `PENDING → CONFIRMED → PREPARING → READY → OUT_FOR_DELIVERY → DELIVERED`. Only pending orders can be cancelled.
+- A manager chooses manual or simulated processing when confirming an order.
+- Drivers must be available and eligible for the trip distance and item load. An order cannot have more than one assigned driver.
+- Cash payment must cover the order total; duplicate payments and payments for cancelled orders are rejected.
+- Restaurants with historical orders cannot be deleted, preserving existing order references.
+- Real SMTP notifications are opt-in and restricted to the configured test recipient.
 
-- Support multiple driver types: cars, motorcycles, bicycles, and electric vehicles.
-- Assign drivers to delivery orders.
-- Calculate delivery fees based on delivery conditions.
-- Manage driver availability and delivery operations.
+## Architecture & Design Patterns
 
-### 💳 Orders & Payments
-
-- Manage the complete order lifecycle.
-- Validate order status transitions.
-- Process cash payments and calculate change.
-- Maintain order and payment records.
-
-### 📊 Manager Dashboard
-
-- View and manage restaurant information.
-- Monitor total orders, restaurants, and drivers.
-- Track delivered and cancelled orders.
-- Display delivered food sales and system statistics.
-
-### ⚙️ Additional Functionality
-
-- Flexible pricing and discount strategies.
-- Express delivery and dynamic pricing logic.
-- Order status notifications using the Observer pattern.
-- Sample data for testing and demonstration.
-
-## 🛠️ Technologies & Tools
-
-| Technology     | Purpose                                 |
-| -------------- | --------------------------------------- |
-| Java 23        | Core application development            |
-| Java Swing     | Desktop graphical interface             |
-| Apache Maven   | Build and dependency management         |
-| JUnit 5        | Unit testing                            |
-| Mockito        | Mocking dependencies                    |
-| JaCoCo         | Code coverage analysis                  |
-| Git & GitHub   | Version control and collaboration       |
-| GitHub Actions | Automated CI/CD                         |
-| SonarCloud     | Static code analysis and quality checks |
-
-## 🏗️ Project Architecture
-
-Foodly follows a layered architecture to separate responsibilities and improve code organization.
-
-| Layer        | Responsibility                             |
-| ------------ | ------------------------------------------ |
-| Presentation | User interfaces and interactions           |
-| Service      | Business logic and application operations  |
-| Persistence  | Repositories and in-memory data management |
-| Domain       | Core business entities and validation      |
-
-The project also applies important software design principles and patterns, including:
-
-- **Strategy Pattern:** Used for interchangeable pricing, discount, delivery fee, and driver selection algorithms.
-- **Observer Pattern:** Supports notifications for order status changes and driver assignments.
-- **Inheritance & Polymorphism:** Used to represent different delivery driver types.
-- **Separation of Concerns:** Keeps business logic independent from the graphical interface.
-
-## 📦 Demo Data
-
-Phase 1 includes predefined data to demonstrate application functionality and populate the manager dashboard.
-
-| Data                | Count |
-| ------------------- | ----: |
-| Restaurants         |    10 |
-| Drivers             |    16 |
-| Menu Items          |    48 |
-| Demo Customers      |    50 |
-| Demo Orders         |   200 |
-| Successful Payments |    40 |
-
-The demo orders cover different processing stages, including pending, confirmed, preparing, ready, and delivered orders.
-
-**Note:** The application currently uses in-memory storage. Data is not permanently saved between application restarts.
-
-## 🖥️ User Interface
-
-Foodly features a graphical desktop interface with consistent styling, restaurant images, food menus, and interactive components.
-
-The application includes interfaces for customer activities, restaurant browsing, order operations, and administrative management.
-
-The manager dashboard also provides an overview of key system statistics.
-
-## 🧪 Testing & Quality Assurance
-
-Automated testing is an essential part of the Foodly development process.
-
-The project uses **JUnit 5** and **Mockito** to validate business logic, order processing, payment operations, driver assignment, repositories, and pricing strategies.
-
-### Latest Verified Test Results
-
-| Metric       |    Result |
-| ------------ | --------: |
-| Total Tests  |       251 |
-| Passed       |       251 |
-| Failed       |         0 |
-| Errors       |         0 |
-| Build Status | ✅ SUCCESS |
-
-Additionally:
-
-- **JaCoCo** generates automated code coverage reports.
-- **GitHub Actions** runs automated build and test checks.
-- **SonarCloud** performs static analysis and evaluates code quality.
-- Pull requests are reviewed and checked before integration into the main branch.
-
-## ⚙️ Installation & Setup
-
-### Requirements
-
-- JDK 23
-- Eclipse IDE or another Java IDE
-- Apache Maven
-- Git
-
-### Clone the Repository
-
-```bash
-git clone https://github.com/MeeladSam/SFDMSapp.git
-cd SFDMSapp/smar-food-delivery-system
+```mermaid
+flowchart TD
+    UI[Presentation] --> S[Service]
+    S --> P[Persistence]
+    S --> D[Domain]
+    P --> D
+    S --> ST[Strategy]
+    D --> O[Observer interfaces]
+    S --> O
 ```
 
-### Run the Application
+| Package | Responsibility |
+| --- | --- |
+| `presentation` | Swing frames, dialogs and reusable GUI components |
+| `service` | Authentication, orders, pricing, payments, driver assignment and notifications |
+| `domain` | Business entities, order types, driver types and value objects |
+| `persistence` | Repositories and shared in-memory database |
+| `strategy` | Interchangeable pricing, discount, delivery fee and driver selection algorithms |
+| `observer` | Interfaces for order-status and driver-assignment events |
 
-1. Open Eclipse.
-2. Import the project as an **Existing Maven Project**.
-3. Ensure JDK 23 is configured.
-4. Allow Maven to download dependencies.
-5. Run the application's main entry point as a Java Application.
+- **Strategy:** Encapsulates pricing, discounts, delivery fees and driver selection algorithms.
+- **Observer:** Notifies relevant services when order status or driver assignments change.
+- **Inheritance and polymorphism:** Models multiple order and driver types.
+- **Dependency injection:** Supports testable services, including clock and email sender abstractions.
 
-### Run Automated Tests
+## Phase 2 — Refactoring & Code Quality
+
+| Code smell | Refactoring approach | Main location |
+| --- | --- | --- |
+| Duplicated Code | Extract Method | `DriverAssignmentService` |
+| Long Method | Extract Method | `OrderService.createOrder()` |
+| Primitive Obsession | Replace Primitive with Value Object | `Email`, `User`, `AuthService`, `UserRepository` |
+| Regex Backtracking (S8786) | Replace regex with linear-time string checks | `AuthService`, `Email` |
+| Field Shadowing (S2387) | Rename Field | `FoodlyUI.Surface` |
+
+Additional fixes address six synchronization findings (S2886) in `Order` and `Payment`. Phase 2 also introduces SMTP notifications and expands automated tests.
+
+### Verified results — Phase 2 baseline vs. final refactoring build
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Open SonarCloud issues | 8 | 0 |
+| Reliability | C | A |
+| Maintainability | A | A |
+| Security | A | A |
+| Security hotspots | 0 | 0 |
+| Duplication | 0.0% | 0.0% |
+| SonarCloud coverage | 92.2% | 89.3% |
+| Passing tests | 251 | 262 |
+| Quality Gate | Passed | Passed |
+
+Final JaCoCo results: **93% instruction coverage** and **84% branch coverage** (56 measured classes). The Swing presentation package is excluded from coverage and SonarCloud duplication analysis. SonarCloud combines line and condition coverage into its coverage metric. These figures describe the measured scope and the verified Phase 2 results, not a guarantee of defect-free software.
+
+- [SonarCloud dashboard](https://sonarcloud.io/project/overview?id=MeeladSam_SFDMSapp)
+- [Verified Phase 2 CI run (#36)](https://github.com/YazzAndMelad/SFDMSapp/actions/runs/50208578077)
+- [GitHub Actions workflows](https://github.com/YazzAndMelad/SFDMSapp/actions)
+
+## Getting Started
+
+### Prerequisites
+
+- JDK 23
+- Apache Maven
+- Git
+- A Java IDE (Eclipse or IntelliJ IDEA) recommended for running the GUI
+
+### Clone & build
+
+```bash
+git clone https://github.com/YazzAndMelad/SFDMSapp.git
+cd SFDMSapp/smar-food-delivery-system
+mvn clean verify
+```
+
+### Run the desktop application
+
+1. Import `smar-food-delivery-system` as an existing Maven project in your IDE.
+2. Select JDK 23 as the project SDK and resolve Maven dependencies.
+3. Run the `main` method in `presentation.LoginFrame` as a Java application.
+4. Register a customer account or use the application’s available demonstration data.
+
+The application runs locally; an external database or SMTP account is not required for the default configuration.
+
+## Optional Email Notifications
+
+Real email delivery is disabled by default. To enable the Gmail SMTP demonstration, set these environment variables in your local run configuration:
+
+| Environment variable | Purpose |
+| --- | --- |
+| `FOODLY_SMTP_USER` | Gmail sender address |
+| `FOODLY_SMTP_PASSWORD` | Sender's Gmail app password |
+| `FOODLY_EMAIL_TEST_RECIPIENT` | Authorized test recipient address |
+
+Add this VM argument to the Java application's run configuration:
+
+```text
+-Dfoodly.email.enabled=true
+```
+
+The SMTP sender uses authenticated STARTTLS on port 587 and restricts delivery to the configured test recipient. Never commit passwords or real credentials to GitHub. Unit tests use injected/mocked dependencies instead of requiring a live mail server.
+
+## Testing, CI/CD & Documentation
+
+Run the test suite and generate the JaCoCo coverage report:
 
 ```bash
 mvn clean verify
 ```
 
-Alternatively, use **Eclipse → Run As → Maven build** with the goal `clean verify`.
+Open the generated report at `target/site/jacoco/index.html` (relative to the Maven module).
 
-The JaCoCo HTML coverage report is generated at:
+GitHub Actions builds the project using Java 23, runs the tests, executes SonarCloud analysis and uploads the Maven JAR artifact. JUnit 5 and Mockito support automated testing, and JaCoCo measures code coverage.
 
-```text
-target/site/jacoco/index.html
-```
+Generated Java API documentation is included in [`smar-food-delivery-system/doc/`](smar-food-delivery-system/doc/). Open `doc/index.html` locally after cloning the repository. `PricingService` is the fully documented example class.
 
-## 📁 Project Structure
+Detailed before-and-after refactoring examples, SonarCloud and JaCoCo screenshots, and UML class diagrams are included in the separately submitted Phase 2 report.
+
+## Project Structure
 
 ```text
 SFDMSapp/
+├── .github/workflows/ci.yml
+├── .gitattributes             # Excludes generated docs from language statistics
 ├── README.md
 └── smar-food-delivery-system/
     ├── pom.xml
+    ├── doc/                    # Generated Javadoc
     └── src/
         ├── main/
         │   ├── java/
         │   │   ├── domain/
+        │   │   ├── observer/
+        │   │   ├── persistence/
         │   │   ├── presentation/
         │   │   ├── service/
-        │   │   ├── persistence/
-        │   │   ├── strategy/
-        │   │   └── observer/
+        │   │   └── strategy/
         │   └── resources/
-        │       └── images/
-        └── test/
-            └── java/
+        └── test/java/          # JUnit and Mockito tests
 ```
 
-## 📌 Development Status
+## Technologies
 
-**Phase 1 — Core Application Development**
+Java 23 · Java Swing · Maven · JUnit 5 · Mockito · JaCoCo · Jakarta Mail (Angus) · SonarCloud · GitHub Actions · IntelliJ IDEA / Eclipse
 
-This phase focuses on implementing the main food delivery functionality, developing the graphical interface, organizing the application architecture, applying software design patterns, and establishing an automated testing and code quality workflow.
+## Future Improvements
 
-The current implementation provides a functional desktop application with demonstration data and an in-memory persistence system.
+- Persistent database storage for customers, orders and payments.
+- A dedicated driver interface and real-time location tracking.
+- Online payment integration.
+- Broader automated GUI and integration testing.
 
----
+## Team
 
-MeladSam 12323283 
-Yazan Dalbah 12427828
+| Student | Student ID |
+| --- | --- |
+| Melad Sam | 12323283 |
+| Yazan Dalbah | 12427828 |
 
+**Course:** Software Engineering — An-Najah National University  
+**Instructor:** Dr. Haya Sama’neh  
+**Submission:** Phase 2, December 2026
